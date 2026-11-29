@@ -8,7 +8,8 @@ Workspace rules in `../AGENTS.md` also apply (small files, English in code, no e
   file (`useTick`, `useToasts`).
 
 ## UI copy: as little as possible
-- Exception: in-app guide pages (`src/app/(main)/guide/page.tsx`). Update it with every feature change.
+- In-app guide pages are the exception to minimal UI copy (`src/app/(main)/guide/page.tsx`). Update it with every feature change.
+
 <!-- BEGIN:nextjs-agent-rules -->
 # This is NOT the Next.js you know
 This version has breaking changes - APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
