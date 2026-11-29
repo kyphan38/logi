@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { useTick } from '@/hooks/useTick';
 import { useRecorder, type Recording } from '@/hooks/useRecorder';
@@ -47,6 +47,22 @@ export default function MicButton({
   const now = useTick(250, recording);
   const secs = recording && startedAt ? Math.max(0, Math.floor((now - startedAt) / 1000)) : 0;
 
+  const drop = useCallback(() => {
+    if (state !== 'requesting' && state !== 'recording') return;
+    setArmed(false);
+    cancel();
+  }, [state, cancel]);
+
+  // Escape drops the take while asking for the mic or recording.
+  useEffect(() => {
+    if (state !== 'requesting' && state !== 'recording') return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') drop();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [state, drop]);
+
   if (!supported) return null;
 
   function press(e: React.PointerEvent<HTMLButtonElement>) {
@@ -68,8 +84,7 @@ export default function MicButton({
   async function release() {
     if (!recording && !busy) return;
     if (armed) {
-      setArmed(false);
-      cancel();
+      drop();
       return;
     }
     const rec = await stop();
@@ -119,7 +134,7 @@ export default function MicButton({
           onPointerDown={press}
           onPointerMove={move}
           onPointerUp={release}
-          onPointerCancel={release}
+          onPointerCancel={drop}
           // Without these two lines iOS shows the copy/paste menu on a long press.
           onContextMenu={(e) => e.preventDefault()}
           style={{ touchAction: 'none', WebkitTouchCallout: 'none' }}
