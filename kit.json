@@ -1,3 +1,6 @@
 {
-  "modules": ["voice"]
+  "modules": [
+    "voice",
+    "motion"
+  ]
 }
