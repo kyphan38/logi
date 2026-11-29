@@ -1,6 +1,7 @@
 {
   "modules": [
     "voice",
-    "motion"
+    "motion",
+    "ai"
   ]
 }
