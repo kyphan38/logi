@@ -20,7 +20,7 @@
 //     code below shows another: a duplicate.
 // ---------------------------------------------------------------------------
 
-const CACHE_VERSION = 'logi-v1';
+const CACHE_VERSION = 'logi-v2';
 
 // Every page, so a page never opened before still opens offline. A miss must
 // not fall back to another page: signed out and offline, the /login <-> app
@@ -97,7 +97,8 @@ self.addEventListener('fetch', (event) => {
         const hit = await cache.match(key);
         const fresh = fetch(req)
           .then((res) => {
-            if (res.ok) event.waitUntil(store(cache, key, res.clone()));
+            // Only real pages: a redirect (for example to /login) must not replace a good copy.
+            if (res.ok && !res.redirected) event.waitUntil(store(cache, key, res.clone()));
             return res;
           })
           .catch(() => null);
