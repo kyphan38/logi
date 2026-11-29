@@ -12,6 +12,7 @@
 
 import { useEffect } from 'react';
 import { btn } from '@/lib/ui';
+import { reportError } from '@/shared/errors/reportErrors';
 
 export default function MainError({
   error,
@@ -24,6 +25,7 @@ export default function MainError({
     // Only the error name, message and digest. NEVER log activities, labels or
     // uid - the browser console is no place for personal data to linger.
     console.error('[logi] screen crashed:', error.name, error.message, error.digest ?? '');
+    reportError('logi', error);
   }, [error]);
 
   return (

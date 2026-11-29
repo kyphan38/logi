@@ -3,6 +3,7 @@
     "voice",
     "motion",
     "ai",
-    "pwa"
+    "pwa",
+    "errors"
   ]
 }

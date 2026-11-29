@@ -8,6 +8,9 @@
 // use inline styles, no Tailwind tokens here.
 // ---------------------------------------------------------------------------
 
+import { useEffect } from 'react';
+import { reportError } from '@/shared/errors/reportErrors';
+
 export default function GlobalError({
   error,
   retry,
@@ -15,6 +18,10 @@ export default function GlobalError({
   error: Error & { digest?: string };
   retry: () => void;
 }) {
+  useEffect(() => {
+    reportError('logi', error);
+  }, [error]);
+
   return (
     <html lang="en">
       <body
