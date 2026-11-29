@@ -1,5 +1,4 @@
-# Type check, lint and unit tests on every push to main and every pull request.
-# Dependabot pull requests need this to be green before merge (upkeep/README.md).
+# CI: the shared workflow in kyphan38/_shared runs install, npm run check and the functions type check.
 name: ci
 on:
   push:
@@ -16,28 +15,7 @@ permissions:
 
 jobs:
   check:
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    # Tests import the Firebase client, which needs a config. Fake values: nothing connects.
-    env:
-      NEXT_PUBLIC_FIREBASE_API_KEY: ci-placeholder
-      NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: ci-placeholder
-      NEXT_PUBLIC_FIREBASE_PROJECT_ID: ci-placeholder
-      NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET: ci-placeholder
-      NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID: ci-placeholder
-      NEXT_PUBLIC_FIREBASE_APP_ID: ci-placeholder
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: npm
-          cache-dependency-path: |
-            package-lock.json
-            functions/package-lock.json
-      - run: npm ci
-      - run: npm ci --prefix functions
-      - run: npm run typecheck
-      - run: npm run lint
-      - run: npm test
-      - run: npm --prefix functions run typecheck
+    uses: kyphan38/_shared/.github/workflows/next-app.yml@main
+    with:
+      app-dir: "."
+      functions: true
