@@ -2,6 +2,7 @@
   "modules": [
     "voice",
     "motion",
-    "ai"
+    "ai",
+    "pwa"
   ]
 }
