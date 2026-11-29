@@ -10,6 +10,12 @@ Workspace rules in `../AGENTS.md` also apply (small files, English in code, no e
 ## UI copy: as little as possible
 - In-app guide pages are the exception to minimal UI copy (`src/app/(main)/guide/page.tsx`). Update it with every feature change.
 
+## Map
+- Types & time rules: `src/types/logi.ts` (`Activity` extends `HubLogiActivityDoc` from `src/shared/contracts/hub-today.ts` - `hub` `/api/today` reads `users/{uid}/activities` `logicalDate`, `status`, `category`).
+- Data & pure logic: `src/lib/activities.ts`, `src/lib/activity-rules.ts`, `src/lib/targets.ts`, `src/lib/signals.ts`, `src/lib/balance.ts`.
+- Screens & hooks: `src/app/(main)/now/page.tsx`, `src/app/page.tsx`, `src/hooks/useNowActions.ts`.
+- AI & Functions: `src/app/api/{parse,insight}/route.ts`, mora sync & reminders in `functions/src/`.
+
 <!-- BEGIN:nextjs-agent-rules -->
 # This is NOT the Next.js you know
 This version has breaking changes - APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.

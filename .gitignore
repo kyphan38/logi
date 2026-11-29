@@ -42,6 +42,7 @@ files.zip
 
 # vercel
 .vercel
+.claude/
 
 # typescript
 *.tsbuildinfo

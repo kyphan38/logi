@@ -2,6 +2,8 @@
 // logi - Data model & targets
 // ============================================================
 
+import type { HubLogiActivityDoc } from '@/shared/contracts/hub-today';
+
 export const CATEGORIES = ['learn', 'work', 'fitness', 'leisure'] as const;
 export type Category = (typeof CATEGORIES)[number];
 
@@ -23,8 +25,8 @@ export const CATEGORY_COLOR: Record<Category, string> = {
 export type ActivityStatus = 'scheduled' | 'active' | 'done' | 'abandoned';
 export type ActivitySource = 'voice' | 'manual' | 'quick' | 'mora';
 
-/** Firestore: users/{uid}/activities/{id} */
-export interface Activity {
+/** Firestore: users/{uid}/activities/{id} (also read by hub /api/today via HubLogiActivityDoc) */
+export interface Activity extends HubLogiActivityDoc {
   id: string;
   category: Category;
   /** The exact phrase the user said, for display. E.g. "worked on devops" */
