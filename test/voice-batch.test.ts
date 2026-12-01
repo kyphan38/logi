@@ -39,3 +39,46 @@ test('batch: complete entries are ready, ones missing a time are not', () => {
   );
   assert.deepEqual(items.map((i) => i.ready), [true, false, true]);
 });
+
+test('batch: edit and delete are never saved from the batch', () => {
+  const items = planBatch(
+    [
+      cmd({ intent: 'edit', category: 'learn' }),
+      cmd({ intent: 'edit', category: 'learn', targetActivityId: 'run' }),
+      cmd({ intent: 'delete', category: null }),
+      cmd({ intent: 'delete', category: null, targetActivityId: 'older' }),
+    ],
+    { active: [{ id: 'run' }], lastCreatedId: 'older' },
+  );
+  assert.deepEqual(
+    items.map((i) => [i.ready, i.note]),
+    Array(4).fill([false, 'Say it on its own.']),
+  );
+});
+
+test('batch: stop is ready only for a running activity', () => {
+  const stop = (targetActivityId: string | null) => cmd({ intent: 'stop', category: null, targetActivityId });
+  const one = planBatch([stop(null), stop('run'), stop('done')], { active: [{ id: 'run' }] });
+  assert.deepEqual(one.map((i) => i.ready), [true, true, false]);
+  assert.equal(one[0].cmd.targetActivityId, 'run');
+  assert.equal(one[2].note, 'Which one? Say it on its own.');
+
+  const two = planBatch([stop(null)], { active: [{ id: 'a' }, { id: 'b' }] });
+  assert.deepEqual([two[0].ready, two[0].note], [false, 'Which one? Say it on its own.']);
+});
+
+test('batch: an entry that is not ready says why, a question stays a question', () => {
+  const items = planBatch(
+    [
+      cmd({ intent: 'clarify', clarifyQuestion: '10 AM or 10 PM?' }),
+      cmd({ category: null, startAt: at('2026-11-16', '08:00'), endAt: at('2026-11-16', '09:00') }),
+      cmd({ startAt: at('2026-11-16', '18:00') }),
+      cmd({ startAt: at('2026-11-16', '08:00'), endAt: at('2026-11-16', '12:00') }),
+    ],
+    { active: [] },
+  );
+  assert.deepEqual(
+    items.map((i) => i.note),
+    ['10 AM or 10 PM? Add it by hand.', 'Needs a category. Add it by hand.', 'Needs a time. Add it by hand.', null],
+  );
+});

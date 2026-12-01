@@ -1,12 +1,12 @@
 // ============================================================
 // logi - Several activities from one utterance (voice batch). Pure file.
 // One line per entry for the confirm card, and which entries can be saved as
-// they are (the rest need the manual sheet).
+// they are (the rest are left out, each with a reason).
 // ============================================================
 
 import type { ParsedCommand } from '@/lib/parse-sanitize';
 import { dayNote, hm } from '@/lib/voice-context';
-import { planVoice, type PlanContext } from '@/lib/voice-plan';
+import { planVoice, type PlanContext, type VoicePlan } from '@/lib/voice-plan';
 
 const CATEGORY: Record<string, string> = { learn: 'Learn', work: 'Work', fitness: 'Fitness', leisure: 'Leisure' };
 
@@ -32,13 +32,36 @@ export interface BatchItem {
   cmd: ParsedCommand;
   /** Has every field it needs; the others are shown but left out. */
   ready: boolean;
+  /** Why it is left out, shown under the entry. Null when ready. */
+  note: string | null;
+}
+
+/**
+ * "The last entry" is resolved to a record saved before this sentence, not to
+ * an earlier entry of the batch, and the card does not show an edit's new
+ * values. So edit and delete are said alone, and stop may only end a running
+ * activity ("stop work, start the gym").
+ */
+function noteFor(plan: VoicePlan, ctx: PlanContext): string | null {
+  const { intent, targetActivityId } = plan.cmd;
+  if (intent === 'edit' || intent === 'delete') return 'Say it on its own.';
+  if (intent === 'stop' && !ctx.active.some((a) => a.id === targetActivityId)) {
+    return 'Which one? Say it on its own.';
+  }
+  if (plan.kind === 'commit' || (plan.kind === 'confirm' && plan.missing.length === 0)) return null;
+  if (plan.kind === 'retired') return plan.message;
+  // The card cannot take an answer, but the question tells what to fill in.
+  if (plan.cmd.intent === 'clarify') return `${plan.cmd.clarifyQuestion ?? 'Not clear.'} Add it by hand.`;
+  if (plan.kind !== 'confirm') return 'Not understood. Add it by hand.';
+  if (plan.missing.includes('category')) return 'Needs a category. Add it by hand.';
+  return 'Needs a time. Add it by hand.';
 }
 
 /** Plans each entry like a single sentence; only complete ones are saved from the batch. */
 export function planBatch(entries: ParsedCommand[], ctx: PlanContext): BatchItem[] {
   return entries.map((cmd) => {
     const plan = planVoice(cmd, ctx);
-    const ready = plan.kind === 'commit' || (plan.kind === 'confirm' && plan.missing.length === 0);
-    return { cmd: plan.cmd, ready };
+    const note = noteFor(plan, ctx);
+    return { cmd: plan.cmd, ready: note === null, note };
   });
 }

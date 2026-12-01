@@ -161,6 +161,20 @@ export function useVoice(uid: string | null, active: Activity[], push: Push) {
     [active, lastCreatedId, commit, push]
   );
 
+  /** Every parser reply goes through here: one entry acts, several open the batch card. */
+  const runEntries = useCallback(
+    async (entries: ParsedCommand[], requestId: string, asked: boolean, onManual: () => void) => {
+      if (entries.length > 1) {
+        setClarify(null);
+        const items = planBatch(entries, { active, lastCreatedId: lastCreatedId(), asked });
+        setBatch({ items, requestId });
+        return;
+      }
+      await runPlan(entries[0], requestId, asked, onManual);
+    },
+    [active, lastCreatedId, runPlan]
+  );
+
   const handleRecording = useCallback(
     async (rec: Recording, onManual: () => void) => {
       if (!uid) return;
@@ -190,11 +204,7 @@ export function useVoice(uid: string | null, active: Activity[], push: Push) {
           return;
         }
 
-        if (body.entries.length > 1) {
-          setBatch({ items: planBatch(body.entries, { active, lastCreatedId: lastCreatedId() }), requestId });
-          return;
-        }
-        await runPlan(body.entries[0], requestId, false, onManual);
+        await runEntries(body.entries, requestId, false, onManual);
       } catch (e) {
         // Offline: fetch throws at once. Manual logging must still work.
         push(`Voice failed. ${msg(e)}`);
@@ -203,7 +213,7 @@ export function useVoice(uid: string | null, active: Activity[], push: Push) {
         setThinking(false);
       }
     },
-    [uid, push, runPlan, active, lastCreatedId]
+    [uid, push, runEntries]
   );
 
   /**
@@ -280,7 +290,7 @@ export function useVoice(uid: string | null, active: Activity[], push: Push) {
           return;
         }
 
-        await runPlan(body.entries[0], asking.requestId, true, onManual);
+        await runEntries(body.entries, asking.requestId, true, onManual);
       } catch (e) {
         push(`Voice failed. ${msg(e)}`);
         setClarify(null);
@@ -289,7 +299,7 @@ export function useVoice(uid: string | null, active: Activity[], push: Push) {
         setThinking(false);
       }
     },
-    [uid, clarify, push, runPlan]
+    [uid, clarify, push, runEntries]
   );
 
   return {

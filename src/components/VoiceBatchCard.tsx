@@ -2,8 +2,8 @@
 
 // ============================================================
 // logi - Confirm card for several activities said at once.
-// Lists what was understood; complete entries start ticked. Entries missing
-// a field cannot be saved from here (fill them in by hand afterwards).
+// Lists what was understood; complete entries start ticked. The others say why
+// they cannot be saved from here (fill them in by hand afterwards).
 // ============================================================
 
 import { useState } from 'react';
@@ -42,7 +42,7 @@ export default function VoiceBatchCard({
               />
               <span className="min-w-0 flex-1">
                 {describeEntry(item.cmd, now)}
-                {!item.ready && <span className="block text-[13px]">Needs a time. Add it by hand.</span>}
+                {item.note && <span className="block text-[13px]">{item.note}</span>}
                 {item.ready && item.cmd.overlap && (
                   <span className="block text-[13px] text-ink-muted">Overlaps {item.cmd.overlap}.</span>
                 )}
