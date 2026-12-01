@@ -206,7 +206,7 @@ export default function RecordSheet({
       labelledBy="sheet-title"
       z={60}
       locked={busy}
-      className="max-h-[88vh] w-full max-w-md overflow-y-auto rounded-t-lg bg-surface-2 px-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-3"
+      className="max-h-[88vh] w-full max-w-md overflow-y-auto overflow-x-hidden overscroll-x-none rounded-t-lg bg-surface-2 px-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-3"
       header={
         <h2 id="sheet-title" className="mt-1 text-lg font-semibold tracking-tight">
           {editing ? 'Edit record' : 'Add record'}

@@ -71,12 +71,12 @@ export function CardSelect<T extends string>({
   label: string;
 }) {
   return (
-    <span className="relative inline-flex shrink-0 items-center">
+    <span className="relative inline-flex max-w-full min-w-0 items-center">
       <select
         aria-label={label}
         value={value}
         onChange={(e) => onChange(e.target.value as T)}
-        className="appearance-none rounded-sm border border-line-strong bg-surface-1 py-1 pl-2.5 pr-7 text-[13px] text-ink"
+        className="max-w-full min-w-0 truncate appearance-none rounded-sm border border-line-strong bg-surface-1 py-1 pl-2.5 pr-7 text-[13px] text-ink"
       >
         {options.map((o) => (
           <option key={o.value} value={o.value}>
