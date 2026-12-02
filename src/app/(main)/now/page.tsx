@@ -105,6 +105,13 @@ export default function NowPage() {
     setSheet({ mode: 'create', startAt: end - 3_600_000, endAt: end });
   }, []);
 
+  // A reload cut off a parse: send the same recording again once the running
+  // activities are known (the plan depends on them).
+  const { lost: voiceLost, resendLost } = voice;
+  useEffect(() => {
+    if (voiceLost && !activeLoading) resendLost(openManual);
+  }, [voiceLost, activeLoading, resendLost, openManual]);
+
   // Overlap shows in hours with one decimal - each step is 6 minutes. A
   // per-second tick here would re-render the WHOLE page 60 times a minute for
   // the same number. The seconds clock lives in each card (`useElapsed`).

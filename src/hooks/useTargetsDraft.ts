@@ -2,6 +2,7 @@
 
 import { useCallback, useMemo, useState } from 'react';
 
+import { useLocalDraft } from '@/hooks/useLocalDraft';
 import { useTick } from '@/hooks/useTick';
 import { MAX_PINNED, rebalance, validateTargets } from '@/lib/balance';
 import { reapplyDebt, roundToBudget, type Weekly } from '@/lib/rollover';
@@ -29,7 +30,8 @@ export function useTargetsDraft({
   // a deep link that lands on a closed block leads nowhere.
   const [modeOpen, setModeOpen] = useState(suggested !== null);
   const [confirm, setConfirm] = useState<PresetId | null>(null);
-  const [draft, setDraft] = useState<Weekly | null>(null);
+  // Unsaved hours survive a reload on this device, per week.
+  const [draft, setDraft] = useLocalDraft<Weekly | null>(`logi.targetsDraft.${uid ?? 'none'}.${week}`, null);
   /** The user just picked Custom, even if the saved numbers still equal the preset. */
   const [customPicked, setCustomPicked] = useState(false);
   /**

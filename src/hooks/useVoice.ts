@@ -5,7 +5,7 @@
 // Keeps the whole flow in one place so the Now page does not bloat.
 // ============================================================
 
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import type { Recording } from '@/hooks/useRecorder';
 import { ActivityError } from '@/lib/activities';
@@ -13,6 +13,13 @@ import { createOnce } from '@/lib/once';
 import type { ParsedCommand } from '@/lib/parse-sanitize';
 import { applyVoice, planVoice } from '@/lib/voice-command';
 import { planBatch, type BatchItem } from '@/lib/voice-batch';
+import {
+  browserSession,
+  loadVoiceSession,
+  saveInflight,
+  saveVoiceCards,
+  type StoredRecording,
+} from '@/lib/voice-session';
 import type { Activity } from '@/types/logi';
 
 export interface VoicePending {
@@ -55,6 +62,24 @@ export function useVoice(uid: string | null, active: Activity[], push: Push) {
   const [pending, setPending] = useState<VoicePending | null>(null);
   const [clarify, setClarify] = useState<VoiceClarify | null>(null);
   const [batch, setBatch] = useState<VoiceBatch | null>(null);
+  // A recording that was being parsed when the page went away; resent once.
+  const [lost, setLost] = useState<StoredRecording | null>(null);
+
+  // Open cards live in sessionStorage too, so a reload brings them back.
+  // Loaded during render when the uid first appears (or changes).
+  const [loadedFor, setLoadedFor] = useState<string | null>(null);
+  if (uid && loadedFor !== uid) {
+    const s = loadVoiceSession(browserSession(), uid);
+    setLoadedFor(uid);
+    setPending(s.pending);
+    setClarify(s.clarify);
+    setBatch(s.batch);
+    setLost(s.inflight);
+  }
+  useEffect(() => {
+    if (!uid || loadedFor !== uid) return;
+    saveVoiceCards(browserSession(), uid, { pending, clarify, batch }, Date.now());
+  }, [uid, loadedFor, pending, clarify, batch]);
 
   // The record just written, so "no, that was learning" knows what to fix.
   const lastCreated = useRef<{ id: string; at: number } | null>(null);
@@ -176,9 +201,11 @@ export function useVoice(uid: string | null, active: Activity[], push: Push) {
   );
 
   const handleRecording = useCallback(
-    async (rec: Recording, onManual: () => void) => {
+    async (rec: Recording, onManual: () => void, resendId?: string) => {
       if (!uid) return;
-      const requestId = crypto.randomUUID();
+      const requestId = resendId ?? crypto.randomUUID();
+      const store = browserSession();
+      saveInflight(store, uid, { base64: rec.base64, mimeType: rec.mimeType, durationMs: rec.durationMs, requestId }, Date.now());
 
       setThinking(true);
       setPending(null);
@@ -195,6 +222,7 @@ export function useVoice(uid: string | null, active: Activity[], push: Push) {
         });
 
         const body = (await res.json().catch(() => null)) as ParseBody | null;
+        saveInflight(store, uid, null, Date.now());
 
         if (!res.ok || !body?.entries?.length) {
           // The server refused (quota, too long, broken key) - do not abandon the
@@ -207,6 +235,7 @@ export function useVoice(uid: string | null, active: Activity[], push: Push) {
         await runEntries(body.entries, requestId, false, onManual);
       } catch (e) {
         // Offline: fetch throws at once. Manual logging must still work.
+        saveInflight(store, uid, null, Date.now());
         push(`Voice failed. ${msg(e)}`);
         onManual();
       } finally {
@@ -214,6 +243,17 @@ export function useVoice(uid: string | null, active: Activity[], push: Push) {
       }
     },
     [uid, push, runEntries]
+  );
+
+  /** Resends the recording a reload cut off, with its old requestId. */
+  const resendLost = useCallback(
+    (onManual: () => void) => {
+      const rec = lost;
+      if (rec === null) return;
+      setLost(null);
+      void handleRecording(rec, onManual, rec.requestId);
+    },
+    [lost, handleRecording]
   );
 
   /**
@@ -311,6 +351,8 @@ export function useVoice(uid: string | null, active: Activity[], push: Push) {
     saveBatch,
     cancelBatch,
     handleRecording,
+    lost: lost !== null,
+    resendLost,
     confirmPending,
     cancelPending,
     answerClarify,

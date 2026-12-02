@@ -170,7 +170,8 @@ export function useInsight(input: InsightInput): UseInsight {
           setState('ready');
 
           // A failed save just reruns next time; not an error the user needs to see.
-          void saveInsight(uid, { from: range.from, to: range.to, digestHash: hash, result: clean }, madeAt).catch(
+          // Awaited so the result is stored before the run counts as done.
+          await saveInsight(uid, { from: range.from, to: range.to, digestHash: hash, result: clean }, madeAt).catch(
             () => {}
           );
         } catch (e) {

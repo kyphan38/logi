@@ -33,3 +33,4 @@ export async function applyVoice(_uid: string, cmd: ParsedCommand) {
 }
 
 export { planVoice } from '@/lib/voice-plan';
+export const useEffect = (): void => {};
