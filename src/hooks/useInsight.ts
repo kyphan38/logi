@@ -149,11 +149,12 @@ export function useInsight(input: InsightInput): UseInsight {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ from: range.from, to: range.to, digest: d, digestHash: hash }),
           });
-          const payload = (await res.json()) as InsightResult & {
-            error?: string;
-            generatedAt?: number;
-          };
-          if (!res.ok) throw new Error(payload.error ?? 'Could not analyse right now.');
+          if (!res.ok) {
+            // A gateway timeout sends an HTML page, not JSON: show our own line then.
+            const failed = (await res.json().catch(() => null)) as { error?: string } | null;
+            throw new Error(failed?.error ?? 'Could not analyse right now.');
+          }
+          const payload = (await res.json()) as InsightResult & { generatedAt?: number };
           if (id !== runId.current) return;
 
           const clean: InsightResult = {
