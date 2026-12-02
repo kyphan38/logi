@@ -7,16 +7,20 @@
 
 import { useEffect } from 'react';
 
+import { isNetworkError } from './networkError';
+
 const ENDPOINT = 'https://kyphan38.com/api/errors';
 const MAX_PER_PAGE = 5;
 
 let sent = 0;
 const seen = new Set<string>();
 
-/** Reports one error. Silent on localhost, after a few reports, and for repeats. */
+/** Reports one error. Silent on localhost, for dropped connections, after a few reports, and for repeats. */
 export function reportError(app: string, error: unknown): void {
   if (typeof window === 'undefined' || !navigator.sendBeacon) return;
   if (location.hostname === 'localhost' || location.hostname === '127.0.0.1') return;
+  // A phone leaving the app mid-request is not a bug; it would fill /health with "Load failed".
+  if (isNetworkError(error)) return;
   const e = error instanceof Error ? error : new Error(String(error));
   const message = e.message || String(error);
   if (!message || seen.has(message) || sent >= MAX_PER_PAGE) return;

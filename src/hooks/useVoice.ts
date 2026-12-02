@@ -21,6 +21,7 @@ import {
   type StoredRecording,
 } from '@/lib/voice-session';
 import type { Activity } from '@/types/logi';
+import { userMessage } from '@/shared/errors/networkError';
 
 export interface VoicePending {
   cmd: ParsedCommand;
@@ -53,7 +54,8 @@ const LAST_CREATED_TTL_MS = 5 * 60_000;
 
 function msg(e: unknown): string {
   if (e instanceof ActivityError && e.code === 'duplicate') return 'That is already running.';
-  return e instanceof Error ? e.message : String(e);
+  // userMessage turns a dropped connection (iOS "Load failed") into a clear line.
+  return userMessage(e, String(e));
 }
 
 export function useVoice(uid: string | null, active: Activity[], push: Push) {

@@ -18,6 +18,7 @@ import type { InsightResult } from '@/lib/insight-sanitize';
 import { getInsight, saveInsight } from '@/lib/insights';
 import { expectedForRange } from '@/lib/range-target';
 import type { Range } from '@/lib/range';
+import { userMessage } from '@/shared/errors/networkError';
 import { computeSignals, previousRange, type Signals } from '@/lib/signals';
 import type { Activity, Category } from '@/types/logi';
 
@@ -176,7 +177,7 @@ export function useInsight(input: InsightInput): UseInsight {
           );
         } catch (e) {
           if (id !== runId.current) return;
-          setError(e instanceof Error ? e.message : 'Could not analyse right now.');
+          setError(userMessage(e, 'Could not analyse right now.'));
           setState('error');
         } finally {
           busy.current = false;
