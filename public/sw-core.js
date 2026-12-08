@@ -5,7 +5,7 @@
 // self.SW = {
 //   version:        cache name; change it to drop every old cache
 //   pages:          pages to cache at install, so each opens offline
-//   assets:         other files to cache at install (icons, manifest)
+//   assets:         other files to cache at install (icons, manifest); network first, the copy offline
 //   staticPrefixes: paths served cache-first (file names hold a content hash)
 //   skipPrefixes:   paths never touched (API, Firebase sign-in)
 //   stripSlash:     cache key without the trailing slash (true for apps without trailingSlash)
@@ -60,6 +60,19 @@ function isSkipped(url) {
   return url.origin !== self.location.origin || CFG.skipPrefixes.some((p) => url.pathname.startsWith(p));
 }
 
+// Asset links found in a page: a static prefix inside quotes or url( ). `\` stops the
+// match so an escaped quote in an inline RSC payload (\"/_next/static/...\") is not
+// taken into the URL; `<` and `>` stop it at the end of a tag.
+const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const assetPrefixes = CFG.staticPrefixes.filter((p) => p.includes('/_next/static/')).map(escapeRe);
+const ASSET_RE = new RegExp(`["'(]((?:${assetPrefixes.join('|') || '(?!)'})[^"'()\\s\\\\<>]+)`, 'g');
+
+function assetUrls(html) {
+  const urls = new Set();
+  for (const m of html.matchAll(ASSET_RE)) urls.add(m[1]);
+  return [...urls];
+}
+
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
@@ -83,23 +96,36 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  // Precached icons and manifest: network first so an update shows, the copy when offline.
+  if (CFG.assets.includes(url.pathname)) {
+    event.respondWith(
+      fetch(req).catch(() =>
+        caches
+          .open(CFG.version)
+          .then((cache) => cache.match(url.pathname))
+          .then((hit) => hit || Response.error()),
+      ),
+    );
+    return;
+  }
+
   if (req.mode === 'navigate') {
     const key = keyOf(url.pathname);
     event.respondWith(
       caches.open(CFG.version).then(async (cache) => {
         const hit = await cache.match(key);
-        const fresh = fetch(req)
-          .then((res) => {
-            // Only real pages: a redirect (for example to /login) must not replace a good copy.
-            if (res.ok && !res.redirected) event.waitUntil(store(cache, key, res.clone()));
-            return res;
-          })
-          .catch(() => null);
+        const network = fetch(req).catch(() => null);
         if (hit) {
-          event.waitUntil(fresh);
+          // The page already has the cached copy, so the network body goes to the cache.
+          event.waitUntil(network.then((res) => refresh(cache, key, res)));
           return hit;
         }
-        return (await fresh) || (CFG.fallback && (await cache.match(CFG.fallback))) || Response.error();
+        const res = await network;
+        if (res) {
+          event.waitUntil(refresh(cache, key, res.clone()));
+          return res;
+        }
+        return (CFG.fallback && (await cache.match(keyOf(CFG.fallback)))) || Response.error();
       }),
     );
   }
@@ -109,12 +135,28 @@ function warm(cache, url) {
   return cache.match(url).then((hit) => hit || fetch(url).then((r) => r.ok && cache.put(url, r)).catch(() => {}));
 }
 
+// Update the cached copy of a page from a background fetch. A redirect to another page
+// (for example to /login) means the copy is no longer what the user should see, so it
+// is dropped; a redirect that only adds or removes the trailing slash keeps it.
+async function refresh(cache, key, res) {
+  try {
+    if (!res) return;
+    if (res.redirected) {
+      if (keyOf(new URL(res.url).pathname) !== key) await cache.delete(key);
+      await res.body?.cancel();
+      return;
+    }
+    if (res.ok) await store(cache, key, res);
+    else await res.body?.cancel();
+  } catch {
+    // Storage full or the body failed: the old copy stays, the next open tries again.
+  }
+}
+
 // Save the page, then fetch the JS/CSS it needs, so the next open does not wait for
 // the network or hit a file an old build removed.
 async function store(cache, key, res) {
   const html = await res.clone().text();
   await cache.put(key, res);
-  const urls = new Set();
-  for (const m of html.matchAll(/["'(](\/_next\/static\/[^"'()\s]+)/g)) urls.add(m[1]);
-  await Promise.all([...urls].map((u) => warm(cache, u)));
+  await Promise.all(assetUrls(html).map((u) => warm(cache, u)));
 }
