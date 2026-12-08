@@ -1,9 +1,10 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 
 import { useIndicator } from '@/hooks/useIndicator';
+import { tabTransition } from '@/shared/motion/tabTransition';
 
 /** `paths`: every page that lights up this tab. `href` is the first one. */
 type Tab = { href: string; paths: string[]; label: string };
@@ -22,6 +23,7 @@ const TABS: Tab[] = [
  */
 export default function BottomNav() {
   const pathname = usePathname();
+  const router = useRouter();
   const current = TABS.find((t) =>
     t.paths.some((p) => pathname === p || pathname.startsWith(`${p}/`)),
   );
@@ -31,6 +33,8 @@ export default function BottomNav() {
     <nav
       ref={container}
       aria-label="Main"
+      // Named so it stays still while a tab tap crossfades the page (globals.css).
+      style={{ viewTransitionName: 'tab-bar' }}
       className={[
         // Mobile: the bar sits at the end of the column, NOT `fixed`. `fixed`
         // sticks to the layout viewport bottom - on iOS Safari that is under
@@ -59,6 +63,7 @@ export default function BottomNav() {
           <Link
             key={tab.href}
             href={tab.href}
+            onClick={(e) => tabTransition(e, tab.href, router.push)}
             aria-current={active ? 'page' : undefined}
             data-active={active}
             className={[
