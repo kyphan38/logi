@@ -281,7 +281,7 @@ saving an insight fails and every run hits the API.
 ## Motion
 
 Short, opacity/transform only, following `ws/app/DESIGN.md` "Motion". Plan:
-`PLAN-motion.md`. Classes live in the Motion block of `src/app/globals.css`
+`docs/plans/done/PLAN-motion.md`. Classes live in the Motion block of `src/app/globals.css`
 (`fade-in`, `fade-out`, `sheet-up`, `sheet-down`, `rise`, `row-out`, `pop`,
 `breathe`, `digit-*`, `.strike`), with `--ease-soft`. The last block there
 turns every animation and transition off under `prefers-reduced-motion`.
