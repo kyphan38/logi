@@ -48,7 +48,7 @@ const DAY = 24 * HOUR;
 /** Matches `MAX_BACKDATE_MS` in activities.ts - over 7 days, validateTimes blocks it too. */
 const MAX_BACKDATE_MS = 7 * 24 * HOUR;
 const MAX_FUTURE_MS = 24 * HOUR;
-const MAX_SPAN_MS = MAX_SESSION_MIN * 60_000; // 15h
+const MAX_SPAN_MS = MAX_SESSION_MIN * 60_000; // 18h
 
 function clip(v: unknown): string | null {
   if (typeof v !== 'string') return null;
@@ -122,7 +122,7 @@ export function sanitizeParse(
       endAt = null; // a nonsense end time → drop it, let the user fill it in
       badEndDropped = true;
     } else if (endAt - startAt > MAX_SPAN_MS) {
-      askBack('That session is longer than 15 hours. Is that right?');
+      askBack('That session is longer than 18 hours. Is that right?');
     }
   }
 

@@ -67,8 +67,8 @@ export interface Activity extends HubLogiActivityDoc {
  */
 export const DAY_CUTOFF_HOUR = 4;
 
-/** Over 15h without a stop → marked abandoned, asked again on app open. */
-export const MAX_SESSION_MIN = 15 * 60;
+/** Over 18h without a stop → marked abandoned, asked again on app open. */
+export const MAX_SESSION_MIN = 18 * 60;
 
 export const TIMEZONE = 'Asia/Ho_Chi_Minh';
 

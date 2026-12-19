@@ -31,7 +31,7 @@ service cloud.firestore {
         && d.startAt is number
         && (d.endAt == null || (d.endAt is number && d.endAt > d.startAt))
         // Block nonsense records at the DB layer, do not trust the client
-        && (d.endAt == null || d.endAt - d.startAt <= 15 * 60 * 60 * 1000)
+        && (d.endAt == null || d.endAt - d.startAt <= 18 * 60 * 60 * 1000)
         && d.logicalDate is string
         && d.logicalWeek is string
         // Old records may still have `taskId`. The app no longer writes it,

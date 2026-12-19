@@ -172,7 +172,7 @@ export async function listActive(uid: string): Promise<Activity[]> {
   return onlyRunning(uid, mapDocs(snap.docs).sort(byStartAsc));
 }
 
-/** An active session over 15h -> ask for the end time again. Never auto-deleted. */
+/** An active session over 18h -> ask for the end time again. Never auto-deleted. */
 export async function listStale(uid: string): Promise<Activity[]> {
   return findStale(await listActive(uid));
 }

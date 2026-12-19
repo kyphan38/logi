@@ -67,7 +67,7 @@ export function cleanText(text: string): string {
 /** Length chips in the item sheet, in minutes. */
 export const MINUTE_PRESETS: readonly number[] = [25, 50, 90, 120];
 
-/** Longest custom length. A session over 15h is blocked anyway. */
+/** Longest custom length. A session over 18h is blocked anyway. */
 export const ROUTINE_MINUTES_MAX = 600;
 
 /** Whole minutes in 1..600, else null (no timer). */

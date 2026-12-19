@@ -81,15 +81,15 @@ test('overlapHours: a running session counts up to now', () => {
 
 // --- Stale sessions (item 14 - cannot be tested by hand) ------------------
 
-test('findStale: active over 15h is stale', () => {
+test('findStale: active over 18h is stale', () => {
   const now = at('2026-08-27', '02:00');
-  const stale = act({ startAt: now - 16 * H, endAt: null });
+  const stale = act({ startAt: now - 19 * H, endAt: null });
   assert.deepEqual(findStale([stale], now).map((a) => a.id), [stale.id]);
 });
 
-test('findStale: active under 15h is not stale yet', () => {
+test('findStale: active under 18h is not stale yet', () => {
   const now = at('2026-08-26', '12:00');
-  const fresh = act({ startAt: now - 14.9 * H, endAt: null });
+  const fresh = act({ startAt: now - 17.9 * H, endAt: null });
   assert.equal(findStale([fresh], now).length, 0);
 });
 

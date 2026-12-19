@@ -82,13 +82,13 @@ test('sanitize: end <= start → drop end, no clarify', () => {
   assert.equal(r.intent, 'log_past');
 });
 
-test('sanitize: longer than 15h → clarify with a question', () => {
+test('sanitize: longer than 18h → clarify with a question', () => {
   const r = sanitizeParse(
     base({ startAt: new Date(NOW - 20 * H).toISOString(), endAt: new Date(NOW).toISOString() }),
     opts,
   );
   assert.equal(r.intent, 'clarify');
-  assert.match(r.clarifyQuestion ?? '', /15 hours/);
+  assert.match(r.clarifyQuestion ?? '', /18 hours/);
 });
 
 test('sanitize: confidence outside [0,1] or missing → 0', () => {

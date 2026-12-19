@@ -41,10 +41,10 @@ export default function StaleSessionModal({
   const [error, setError] = useState<string | null>(null);
   const [custom, setCustom] = useState<string | null>(null);
 
-  // The last valid time: no more than 15h after startAt, and not in the future.
+  // The last valid time: no more than 18h after startAt, and not in the future.
   const maxTs = Math.min(now, activity.startAt + MAX_SESSION_MS);
 
-  // Drop suggestions `validateTimes` would reject (over 15h or before the start).
+  // Drop suggestions `validateTimes` would reject (over 18h or before the start).
   const suggestions = useMemo(
     () => suggestedEndTimes(activity).filter((s) => s.ts > activity.startAt && s.ts <= maxTs),
     [activity, maxTs],

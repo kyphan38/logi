@@ -4,7 +4,7 @@
 
 import {
   CATEGORIES, BASELINE_DAILY, BASELINE_WEEKLY, CATEGORY_LABEL,
-  DAY_CUTOFF_HOUR, HARD_FLOOR, TOTAL_BUDGET, PRESETS,
+  DAY_CUTOFF_HOUR, HARD_FLOOR, TOTAL_BUDGET, PRESETS, MAX_SESSION_MIN,
   DEBT_CARRYOVER_RATE, DEBT_CARRYOVER_CAP,
   type Activity, type Category, type PresetId,
 } from '@/types/logi';
@@ -357,10 +357,10 @@ export function crunchStreak(history: { preset: PresetId }[]): { count: number; 
 // 7. Forgotten sessions
 // ------------------------------------------------------------
 
-/** Over 15h → abandoned, NEVER deleted. Ask for the end time when the app opens. */
+/** Over 18h → abandoned, NEVER deleted. Ask for the end time when the app opens. */
 export function findStale(activities: Activity[], now: number = Date.now()): Activity[] {
   return activities.filter(
-    (a) => a.status === 'active' && now - a.startAt > 15 * 3_600_000
+    (a) => a.status === 'active' && now - a.startAt > MAX_SESSION_MIN * 60_000
   );
 }
 

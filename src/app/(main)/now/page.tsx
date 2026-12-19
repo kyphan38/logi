@@ -209,7 +209,7 @@ export default function NowPage() {
     void handleStart(category, { startAt: null, scheduled: false }, undefined, label),
   );
 
-  // `active` sessions over 15h. `active` is a realtime stream, so this list
+  // `active` sessions over 18h. `active` is a realtime stream, so this list
   // updates on mount, when the app returns to the foreground (useTick catches
   // 'focus'), and as soon as the user handles each one.
   const stale = useMemo(() => findStale(active, nowMinute), [active, nowMinute]);

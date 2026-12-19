@@ -18,7 +18,7 @@ import {
 // ------------------------------------------------------------
 
 const MS_MIN = 60_000;
-const MAX_SESSION_MS = MAX_SESSION_MIN * MS_MIN; // 15h
+const MAX_SESSION_MS = MAX_SESSION_MIN * MS_MIN; // 18h
 const MAX_BACKDATE_MS = 7 * 24 * 60 * MS_MIN;    // 7 days
 /** Allows slight clock skew when comparing with "the future". */
 const CLOCK_SKEW_MS = 60_000;
@@ -81,7 +81,7 @@ export function validateTimes(
       throw new ActivityError('end-before-start', 'End time must be after start time');
     }
     if (endAt - startAt > MAX_SESSION_MS) {
-      throw new ActivityError('too-long', 'Session cannot exceed 15 hours');
+      throw new ActivityError('too-long', 'Session cannot exceed 18 hours');
     }
   }
   if (now - startAt > MAX_BACKDATE_MS) {

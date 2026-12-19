@@ -50,10 +50,10 @@ test('validateTimes: end equal to start is blocked too', () => {
   assert.equal(codeOf(() => validateTimes(now - H, now - H, 'done', now)), 'end-before-start');
 });
 
-test('validateTimes: a session over 15h → too-long', () => {
+test('validateTimes: a session over 18h → too-long', () => {
   const now = at('2026-08-26', '12:00');
-  assert.equal(codeOf(() => validateTimes(now - 16 * H, now, 'done', now)), 'too-long');
-  assert.doesNotThrow(() => validateTimes(now - 14 * H, now, 'done', now));
+  assert.equal(codeOf(() => validateTimes(now - 19 * H, now, 'done', now)), 'too-long');
+  assert.doesNotThrow(() => validateTimes(now - 17 * H, now, 'done', now));
 });
 
 test('validateTimes: more than 7 days back → too-old', () => {

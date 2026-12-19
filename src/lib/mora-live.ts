@@ -76,7 +76,7 @@ export function planStop(existing: { status?: unknown; startAt?: unknown } | und
     validateTimes(startAt, end, 'done', now);
   } catch (e) {
     if (e instanceof ActivityError && e.code === 'too-long') {
-      // Capped by the 15 h rule; keep the record rather than lose it.
+      // Capped by the 18 h rule; keep the record rather than lose it.
       return finish(startAt, startAt + 15 * 3600_000, now);
     }
     throw e;
