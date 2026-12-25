@@ -21,7 +21,7 @@ export function pricePerMillion(model: string, now: number): Price {
   if (m.includes('argon')) return now < Date.UTC(2026, 11, 1) ? { input: 2, output: 10 } : { input: 4, output: 20 };
   if (m.includes('carbon')) return now < Date.UTC(2026, 11, 1) ? { input: 2, output: 10 } : { input: 4, output: 20 };
   if (m.includes('neon')) return { input: 3, output: 15 };
-  if (m.includes('hydrogen')) return { input: 1.5, output: 7.5 };
+  if (m.includes('hydrogen') || m.includes('helium')) return { input: 1.5, output: 7.5 };
   // Flash, and the fallback for any model not listed above.
   return now < Date.UTC(2027, 0, 1) ? { input: 0.75, output: 3.75 } : { input: 1.5, output: 7.5 };
 }
