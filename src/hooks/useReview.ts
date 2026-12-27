@@ -16,36 +16,29 @@ import { useCrunchStreak, useDebt, useWeekTarget } from '@/hooks/useTargets';
 import { buildReview, canSetNextWeek, reviewDueWeek, type ReviewSummary } from '@/lib/review';
 import { subscribeReviews, type ReviewFlags } from '@/lib/targets';
 import type { Weekly } from '@/lib/rollover';
+import { useKept } from '@/shared/data/useKept';
 import type { Activity } from '@/types/logi';
+
+const NO_FLAGS: ReviewFlags = {};
 
 export function useReviewFlags(): { flags: ReviewFlags; loading: boolean } {
   const { uid } = useAuth();
 
-  const [flags, setFlags] = useState<ReviewFlags>({});
-  const [loading, setLoading] = useState(true);
-
-  // User changed → clear the flag during render, so one person's flag never
-  // hides another's banner, not even for a frame.
-  const [prevUid, setPrevUid] = useState(uid);
-  if (prevUid !== uid) {
-    setPrevUid(uid);
-    setFlags({});
-    setLoading(uid !== null);
-  }
+  // Keyed by the uid, so one person's flag never hides another's banner.
+  const [kept, setFlags] = useKept<ReviewFlags | null>(uid ? `${uid}|reviewFlags` : null, null);
+  /** Whose load failed: stop waiting, keep nothing. */
+  const [failed, setFailed] = useState<string | null>(null);
 
   useEffect(() => {
     if (!uid) return;
     return subscribeReviews(
       uid,
-      (f) => {
-        setFlags(f);
-        setLoading(false);
-      },
-      () => setLoading(false)
+      setFlags,
+      () => setFailed(uid)
     );
-  }, [uid]);
+  }, [uid, setFlags]);
 
-  return { flags, loading };
+  return { flags: kept ?? NO_FLAGS, loading: kept === null && (uid === null || failed !== uid) };
 }
 
 /**

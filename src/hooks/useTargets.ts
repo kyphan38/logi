@@ -26,9 +26,11 @@ import {
   type RolloverResult,
 } from '@/lib/targets';
 import { addWeeks } from '@/lib/week';
+import { useKept } from '@/shared/data/useKept';
 import { DEBT_LOCK_THRESHOLD, type WeekTarget } from '@/types/logi';
 
 const EMPTY_DEBT: DebtBalance = {};
+const NO_TARGETS: WeekTarget[] = [];
 
 /** The current logical week; changes at 04:00 Monday by itself, no reload. */
 export function useCurrentWeek(): string {
@@ -93,17 +95,15 @@ export function useRollover(): RolloverResult | null {
 export function useWeekTarget(week: string | null) {
   const { uid } = useAuth();
 
-  const [target, setTarget] = useState<WeekTarget | null>(null);
-  const [loading, setLoading] = useState(true);
+  const key = uid && week ? `${uid}|target|${week}` : null;
+  // Undefined until the first answer; null when that week has no doc.
+  const [kept, setTarget] = useKept<WeekTarget | null | undefined>(key, undefined);
   const [error, setError] = useState<string | null>(null);
 
-  const key = uid && week ? `${uid}|${week}` : null;
   const [prevKey, setPrevKey] = useState(key);
   if (prevKey !== key) {
     setPrevKey(key);
-    setTarget(null);
     setError(null);
-    setLoading(key !== null);
   }
 
   useEffect(() => {
@@ -113,17 +113,15 @@ export function useWeekTarget(week: string | null) {
       week,
       (wt) => {
         setTarget(wt);
-        setLoading(false);
         setError(null);
       },
       (e) => {
         setError((e as Error).message);
-        setLoading(false);
       }
     );
-  }, [uid, week]);
+  }, [uid, week, setTarget]);
 
-  return { target, loading, error };
+  return { target: kept ?? null, loading: kept === undefined && error === null, error };
 }
 
 // ------------------------------------------------------------
@@ -133,35 +131,26 @@ export function useWeekTarget(week: string | null) {
 export function useDebt() {
   const { uid } = useAuth();
 
-  const [balance, setBalance] = useState<DebtBalance>(EMPTY_DEBT);
-  const [loading, setLoading] = useState(true);
-
-  // User changed → clear the ledger during render, so one person's debt never
-  // shows on another's screen, not even for a frame.
-  const [prevUid, setPrevUid] = useState(uid);
-  if (prevUid !== uid) {
-    setPrevUid(uid);
-    setBalance(EMPTY_DEBT);
-    setLoading(uid !== null);
-  }
+  // Keyed by the uid, so one person's debt never shows on another's screen.
+  const [kept, setBalance] = useKept<DebtBalance | null>(uid ? `${uid}|debt` : null, null);
+  const balance = kept ?? EMPTY_DEBT;
+  /** Whose load failed: stop waiting, keep nothing. */
+  const [failed, setFailed] = useState<string | null>(null);
 
   useEffect(() => {
     if (!uid) return;
     return subscribeDebt(
       uid,
-      (d) => {
-        setBalance(d);
-        setLoading(false);
-      },
-      () => setLoading(false)
+      setBalance,
+      () => setFailed(uid)
     );
-  }, [uid]);
+  }, [uid, setBalance]);
 
   const total = totalDebt(balance);
   return {
     balance,
     total,
-    loading,
+    loading: kept === null && (uid === null || failed !== uid),
     /** Over 20h of debt locks Crunch - no borrowing forever. */
     crunchLocked: total > DEBT_LOCK_THRESHOLD,
   };
@@ -175,7 +164,7 @@ export function useDebt() {
 export function useCrunchStreak(deps: unknown = null) {
   const { uid } = useAuth();
 
-  const [history, setHistory] = useState<WeekTarget[]>([]);
+  const [history, setHistory] = useKept<WeekTarget[]>(uid ? `${uid}|recentTargets` : null, NO_TARGETS);
 
   useEffect(() => {
     if (!uid) return;
@@ -188,7 +177,7 @@ export function useCrunchStreak(deps: unknown = null) {
     return () => {
       alive = false;
     };
-  }, [uid, deps]);
+  }, [uid, deps, setHistory]);
 
   return { history, streak: crunchStreak(history) };
 }

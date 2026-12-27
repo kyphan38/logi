@@ -17,6 +17,7 @@ import {
   type SnapMeta,
 } from '@/lib/activities';
 import { actualHours, overlapHours } from '@/lib/balance';
+import { useKept } from '@/shared/data/useKept';
 import type { Activity, Category } from '@/types/logi';
 
 const EMPTY: Activity[] = [];
@@ -56,18 +57,17 @@ export function capWait(
 export function useActiveActivities() {
   const { uid } = useAuth();
 
-  const [activities, setActivities] = useState<Activity[]>(EMPTY);
-  const [loading, setLoading] = useState(true);
+  const [kept, setActivities] = useKept<Activity[] | null>(uid ? `${uid}|active` : null, null);
+  const [answered, setAnswered] = useState(false);
   const [meta, setMeta] = useState<SnapMeta>(EMPTY_META);
   const [error, setError] = useState<string | null>(null);
 
-  // User changed → reset during render (never show the old user's data).
+  // User changed → reset during render. The list itself is keyed by the uid.
   const [prevUid, setPrevUid] = useState(uid);
   if (prevUid !== uid) {
     setPrevUid(uid);
-    setActivities(EMPTY);
     setError(null);
-    setLoading(uid !== null);
+    setAnswered(false);
   }
 
   useEffect(() => {
@@ -77,20 +77,23 @@ export function useActiveActivities() {
       (list, m) => {
         setActivities(list);
         setMeta(m);
-        setLoading(false);
+        setAnswered(true);
         setError(null);
       },
       (e) => {
         setError((e as Error).message);
-        setLoading(false);
+        setAnswered(true);
       }
     );
     return unsub;
-  }, [uid]);
+  }, [uid, setActivities]);
 
   return {
-    activities,
-    loading,
+    activities: kept ?? EMPTY,
+    /** Nothing to show yet, not even from the last visit. */
+    loading: kept === null && !answered,
+    /** This visit's first snapshot is in. Starting a session waits for it. */
+    answered,
     hasPendingWrites: meta.hasPendingWrites,
     pendingIds: meta.pendingIds,
     fromCache: meta.fromCache,
@@ -116,14 +119,8 @@ const PROMOTE_EVERY_MS = 30_000;
 export function useScheduledActivities() {
   const { uid } = useAuth();
 
-  const [activities, setActivities] = useState<Activity[]>(EMPTY);
+  const [activities, setActivities] = useKept<Activity[]>(uid ? `${uid}|scheduled` : null, EMPTY);
   const [meta, setMeta] = useState<SnapMeta>(EMPTY_META);
-
-  const [prevUid, setPrevUid] = useState(uid);
-  if (prevUid !== uid) {
-    setPrevUid(uid);
-    setActivities(EMPTY);
-  }
 
   useEffect(() => {
     if (!uid) return;
@@ -132,7 +129,7 @@ export function useScheduledActivities() {
       setMeta(m);
     });
     return unsub;
-  }, [uid]);
+  }, [uid, setActivities]);
 
   // Two overlapping promotions would overwrite each other. Only one at a time.
   const running = useRef(false);
@@ -179,19 +176,18 @@ export function useScheduledActivities() {
 export function useDayActivities(logicalDate: string | null) {
   const { uid } = useAuth();
 
-  const [activities, setActivities] = useState<Activity[]>(EMPTY);
-  const [loading, setLoading] = useState(true);
+  const key = uid && logicalDate ? `${uid}|day|${logicalDate}` : null;
+  const [kept, setActivities] = useKept<Activity[] | null>(key, null);
+  const activities = kept ?? EMPTY;
   const [meta, setMeta] = useState<SnapMeta>(EMPTY_META);
   const [error, setError] = useState<string | null>(null);
+  const loading = kept === null && error === null;
 
   // User or day changed → reset during render.
-  const key = uid && logicalDate ? `${uid}|${logicalDate}` : null;
   const [prevKey, setPrevKey] = useState(key);
   if (prevKey !== key) {
     setPrevKey(key);
-    setActivities(EMPTY);
     setError(null);
-    setLoading(key !== null);
   }
 
   useEffect(() => {
@@ -202,16 +198,14 @@ export function useDayActivities(logicalDate: string | null) {
       (list, m) => {
         setActivities(list);
         setMeta(m);
-        setLoading(false);
         setError(null);
       },
       (e) => {
         setError((e as Error).message);
-        setLoading(false);
       }
     );
     return unsub;
-  }, [uid, logicalDate]);
+  }, [uid, logicalDate, setActivities]);
 
   // Running sessions count up to "now" → re-tick every minute so totals stay right.
   const now = useTick(60_000, activities.some((a) => a.endAt === null));
@@ -241,19 +235,12 @@ const NO_DATES: ReadonlySet<string> = new Set();
 
 export function useRecentDates(sinceDate: string): ReadonlySet<string> {
   const { uid } = useAuth();
-  const [dates, setDates] = useState<ReadonlySet<string>>(NO_DATES);
-
-  // User changed → clear during render, do not wait for an effect.
-  const [prevUid, setPrevUid] = useState(uid);
-  if (prevUid !== uid) {
-    setPrevUid(uid);
-    setDates(NO_DATES);
-  }
+  const [dates, setDates] = useKept<ReadonlySet<string>>(uid ? `${uid}|dates|${sinceDate}` : null, NO_DATES);
 
   useEffect(() => {
     if (!uid) return;
     return subscribeRecentDates(uid, sinceDate, setDates, () => setDates(NO_DATES));
-  }, [uid, sinceDate]);
+  }, [uid, sinceDate, setDates]);
 
   return dates;
 }
@@ -265,31 +252,22 @@ export function useRecentDates(sinceDate: string): ReadonlySet<string> {
 export function useWeekActivities(logicalWeek: string | null) {
   const { uid } = useAuth();
 
-  const [activities, setActivities] = useState<Activity[]>(EMPTY);
-  const [loading, setLoading] = useState(true);
-
-  const key = uid && logicalWeek ? `${uid}|${logicalWeek}` : null;
-  const [prevKey, setPrevKey] = useState(key);
-  if (prevKey !== key) {
-    setPrevKey(key);
-    setActivities(EMPTY);
-    setLoading(key !== null);
-  }
+  const key = uid && logicalWeek ? `${uid}|week|${logicalWeek}` : null;
+  const [kept, setActivities] = useKept<Activity[] | null>(key, null);
+  /** The key whose load failed: stop waiting, keep nothing. */
+  const [failed, setFailed] = useState<string | null>(null);
 
   useEffect(() => {
     if (!uid || !logicalWeek) return;
     return subscribeByWeek(
       uid,
       logicalWeek,
-      (list) => {
-        setActivities(list);
-        setLoading(false);
-      },
+      setActivities,
       // The banner is secondary. If the query fails it quietly disappears, never
       // pushing an error onto Now that nobody can act on.
-      () => setLoading(false)
+      () => setFailed(key)
     );
-  }, [uid, logicalWeek]);
+  }, [uid, logicalWeek, key, setActivities]);
 
-  return { activities, loading };
+  return { activities: kept ?? EMPTY, loading: kept === null && (key === null || failed !== key) };
 }

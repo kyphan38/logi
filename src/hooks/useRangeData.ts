@@ -13,9 +13,13 @@ import { subscribeByRange } from '@/lib/activities';
 import { weeksOf, type Range } from '@/lib/range';
 import { fullPeriod } from '@/lib/range-table';
 import { subscribeWeekTargets } from '@/lib/targets';
+import { useKept } from '@/shared/data/useKept';
 import { PRESETS, type Activity, type Category, type WeekTarget } from '@/types/logi';
 
 const EMPTY: Activity[] = [];
+
+type Targets = Pick<RangeData, 'weekTargets' | 'lateWeeks'>;
+const NO_TARGETS: Targets = { weekTargets: new Map(), lateWeeks: new Set() };
 
 export interface RangeData {
   activities: Activity[];
@@ -32,30 +36,28 @@ export interface RangeData {
 export function useRangeData(range: Range): RangeData {
   const { uid } = useAuth();
 
-  const [activities, setActivities] = useState<Activity[]>(EMPTY);
-  const [weekTargets, setWeekTargets] = useState<Map<string, Record<Category, number>>>(
-    () => new Map()
-  );
-  const [lateWeeks, setLateWeeks] = useState<Set<string>>(() => new Set());
-  const [loadingActs, setLoadingActs] = useState(true);
-  const [loadingTargets, setLoadingTargets] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [nonce, setNonce] = useState(0);
 
   const { from, to, kind } = range;
 
-  // Range changed → clear old numbers at once. Otherwise the chart shows the old
-  // range's numbers under the new range's labels for one render.
-  const key = uid ? `${uid}|${from}|${to}|${kind}|${nonce}` : null;
-  const [prevKey, setPrevKey] = useState(key);
-  if (prevKey !== key) {
-    setPrevKey(key);
-    setActivities(EMPTY);
-    setWeekTargets(new Map());
-    setLateWeeks(new Set());
+  // Keyed by the range, so old numbers never show under a new range's labels.
+  const key = uid ? `${uid}|range|${from}|${to}|${kind}` : null;
+  const [keptActs, setActivities] = useKept<Activity[] | null>(key && `${key}|acts`, null);
+  const [keptTargets, setTargets] = useKept<Targets | null>(key && `${key}|targets`, null);
+
+  // Range changed or Retry → clear the old error at once.
+  const run = `${key}|${nonce}`;
+  const [prevRun, setPrevRun] = useState(run);
+  // What to show when a load failed. Local to this run: a stand-in is never kept.
+  const [actsFailed, setActsFailed] = useState<string | null>(null);
+  const [fallback, setFallback] = useState<{ run: string; weekTargets: Targets['weekTargets'] } | null>(null);
+  const standIn = fallback?.run === run ? fallback : null;
+  const weekTargets = keptTargets?.weekTargets ?? standIn?.weekTargets ?? NO_TARGETS.weekTargets;
+  const lateWeeks = keptTargets?.lateWeeks ?? NO_TARGETS.lateWeeks;
+  if (prevRun !== run) {
+    setPrevRun(run);
     setError(null);
-    setLoadingActs(key !== null);
-    setLoadingTargets(key !== null);
   }
 
   useEffect(() => {
@@ -66,15 +68,14 @@ export function useRangeData(range: Range): RangeData {
       { from, to },
       (list) => {
         setActivities(list);
-        setLoadingActs(false);
         setError(null);
       },
       (e) => {
         setError((e as Error).message);
-        setLoadingActs(false);
+        setActsFailed(run);
       }
     );
-  }, [uid, from, to, nonce]);
+  }, [uid, from, to, nonce, run, setActivities]);
 
   useEffect(() => {
     if (!uid) return;
@@ -94,26 +95,23 @@ export function useRangeData(range: Range): RangeData {
           out.set(w, weeklyOf(wt));
           if (wt?.lateChange) late.add(w);
         }
-        setWeekTargets(out);
-        setLateWeeks(late);
-        setLoadingTargets(false);
+        setTargets({ weekTargets: out, lateWeeks: late });
       },
       (e: unknown) => {
         // Without targets the chart can still draw "actual"; do not block the page.
         const out = new Map<string, Record<Category, number>>();
         for (const w of weeks) out.set(w, PRESETS.normal.weekly);
-        setWeekTargets(out);
-        setLoadingTargets(false);
+        setFallback({ run, weekTargets: out });
         setError((e as Error).message);
       }
     );
-  }, [uid, from, to, kind, nonce]);
+  }, [uid, from, to, kind, nonce, run, setTargets]);
 
   return {
-    activities,
+    activities: keptActs ?? EMPTY,
     weekTargets,
     lateWeeks,
-    loading: loadingActs || loadingTargets,
+    loading: (keptActs === null && actsFailed !== run) || (keptTargets === null && !standIn),
     error,
     reload: () => setNonce((n) => n + 1),
   };

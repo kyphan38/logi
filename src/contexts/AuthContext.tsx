@@ -24,6 +24,7 @@ import {
 } from 'firebase/auth';
 import { auth } from '@/lib/firebase-client';
 import { isStandalone } from '@/lib/standalone';
+import { clearKept } from '@/shared/data/kept';
 
 const NOT_AUTHORIZED = 'This account is not authorized.';
 const UNAUTHORIZED_DOMAIN =
@@ -63,6 +64,8 @@ function readUidHint(): string {
 }
 
 function writeUidHint(uid: string | null) {
+  // Signed out: nothing of this account stays in memory.
+  if (!uid) clearKept();
   try {
     if (uid) localStorage.setItem(UID_HINT_KEY, uid);
     else localStorage.removeItem(UID_HINT_KEY);

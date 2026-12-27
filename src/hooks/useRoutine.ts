@@ -1,9 +1,10 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { useAuth } from '@/contexts/AuthContext';
 import { EMPTY_CHECKS, setChecked, subscribeChecks, subscribeRoutines } from '@/lib/routine-store';
+import { useKept } from '@/shared/data/useKept';
 import type { RoutineChecks, RoutineGroup } from '@/types/logi';
 
 const EMPTY_GROUPS: RoutineGroup[] = [];
@@ -12,16 +13,13 @@ const EMPTY_GROUPS: RoutineGroup[] = [];
 export function useRoutines() {
   const { uid } = useAuth();
 
-  const [groups, setGroups] = useState<RoutineGroup[]>(EMPTY_GROUPS);
-  const [loading, setLoading] = useState(true);
+  const [kept, setGroups] = useKept<RoutineGroup[] | null>(uid ? `${uid}|routines` : null, null);
   const [error, setError] = useState<string | null>(null);
 
   const [prevUid, setPrevUid] = useState(uid);
   if (prevUid !== uid) {
     setPrevUid(uid);
-    setGroups(EMPTY_GROUPS);
     setError(null);
-    setLoading(uid !== null);
   }
 
   useEffect(() => {
@@ -30,17 +28,15 @@ export function useRoutines() {
       uid,
       (list) => {
         setGroups(list);
-        setLoading(false);
         setError(null);
       },
       (e) => {
         setError(e instanceof Error ? e.message : String(e));
-        setLoading(false);
       }
     );
-  }, [uid]);
+  }, [uid, setGroups]);
 
-  return { groups, loading, error };
+  return { groups: kept ?? EMPTY_GROUPS, loading: kept === null && error === null, error };
 }
 
 /**
@@ -55,14 +51,14 @@ export function useRoutines() {
 export function useRoutineChecks(date: string) {
   const { uid } = useAuth();
 
-  const [checks, setChecks] = useState<RoutineChecks>(() => EMPTY_CHECKS(date));
+  const empty = useMemo(() => EMPTY_CHECKS(date), [date]);
+  const [checks, setChecks] = useKept<RoutineChecks>(uid ? `${uid}|checks|${date}` : null, empty);
   const [optimistic, setOptimistic] = useState<Record<string, boolean>>({});
 
   const key = `${uid ?? ''}|${date}`;
   const [prevKey, setPrevKey] = useState(key);
   if (prevKey !== key) {
     setPrevKey(key);
-    setChecks(EMPTY_CHECKS(date));
     setOptimistic({});
   }
 
@@ -81,7 +77,7 @@ export function useRoutineChecks(date: string) {
         return changed ? next : o;
       });
     });
-  }, [uid, date]);
+  }, [uid, date, setChecks]);
 
   const isChecked = useCallback(
     (id: string) => optimistic[id] ?? checks.checked[id] !== undefined,

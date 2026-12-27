@@ -10,13 +10,14 @@ import { useEffect, useState } from 'react';
 
 import { useAuth } from '@/contexts/AuthContext';
 import { listDayLogs } from '@/lib/bedtime-store';
+import { useKept } from '@/shared/data/useKept';
 import type { DayLog } from '@/types/logi';
 
 const EMPTY: DayLog[] = [];
 
 export function useWeekBedtime(from: string, to: string): { logs: DayLog[]; loading: boolean } {
   const { uid } = useAuth();
-  const [logs, setLogs] = useState<DayLog[]>(EMPTY);
+  const [logs, setLogs] = useKept<DayLog[]>(uid ? `${uid}|weekLogs|${from}|${to}` : null, EMPTY);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
@@ -32,7 +33,6 @@ export function useWeekBedtime(from: string, to: string): { logs: DayLog[]; load
         if (alive) setLogs(out);
       } catch {
         // The card shows its own empty state. An error in a side box should not swallow the page.
-        if (alive) setLogs(EMPTY);
       } finally {
         if (alive) setLoading(false);
       }
@@ -40,7 +40,7 @@ export function useWeekBedtime(from: string, to: string): { logs: DayLog[]; load
     return () => {
       alive = false;
     };
-  }, [uid, from, to]);
+  }, [uid, from, to, setLogs]);
 
   return { logs, loading };
 }

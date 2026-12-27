@@ -18,6 +18,7 @@ import { listDayLogs } from '@/lib/bedtime-store';
 import { weeksOf } from '@/lib/range';
 import { listWeekTargets } from '@/lib/targets';
 import { trendBuckets, trendWindow, type TrendSpan } from '@/lib/trend';
+import { useKept } from '@/shared/data/useKept';
 import type { Activity, Category, DayLog } from '@/types/logi';
 
 export interface TrendData {
@@ -50,10 +51,10 @@ export function useTrend(span: TrendSpan, now: number): TrendData {
 
   const buckets = trendBuckets(span, now);
   const win = trendWindow(buckets);
-  const key = uid ? `${uid}|${win.from}|${win.to}` : null;
+  const key = uid ? `${uid}|trend|${win.from}|${win.to}` : null;
 
   const cache = useRef(new Map<string, Cached>());
-  const [data, setData] = useState<Cached | null>(null);
+  const [data, setData] = useKept<Cached | null>(key, null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [nonce, setNonce] = useState(0);

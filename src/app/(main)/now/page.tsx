@@ -68,7 +68,7 @@ export default function NowPage() {
   const nowMinute = useTick(60_000, true);
   const today = logicalDate(nowMinute);
 
-  const { activities: active, loading: activeLoading, pendingIds } = useActiveActivities();
+  const { activities: active, loading: activeLoading, answered, pendingIds } = useActiveActivities();
   const { activities: scheduled, pendingIds: scheduledPending } = useScheduledActivities();
   const { activities: todayActivities } = useDayActivities(today);
   const { toasts, push, dismiss } = useToasts();
@@ -109,8 +109,8 @@ export default function NowPage() {
   // activities are known (the plan depends on them).
   const { lost: voiceLost, resendLost } = voice;
   useEffect(() => {
-    if (voiceLost && !activeLoading) resendLost(openManual);
-  }, [voiceLost, activeLoading, resendLost, openManual]);
+    if (voiceLost && answered) resendLost(openManual);
+  }, [voiceLost, answered, resendLost, openManual]);
 
   // Overlap shows in hours with one decimal - each step is 6 minutes. A
   // per-second tick here would re-render the WHOLE page 60 times a minute for
@@ -122,7 +122,7 @@ export default function NowPage() {
 
   const running = useMemo(() => new Set(active.map((a) => a.category)), [active]);
 
-  const { cards, gone, slot, risen } = useLeavingCards(active, activeLoading);
+  const { cards, gone, slot, risen } = useLeavingCards(active, !answered);
   const compact = active.length >= COMPACT_FROM;
   // Everything below the cards slides to its new place instead of jumping.
   const flip = useFlip([...cards.map((a) => a.id), active.length > 1 ? 'parallel' : '', String(compact)]);
@@ -205,7 +205,7 @@ export default function NowPage() {
     onTonightLogged: () => setSummaryOpen(true),
   });
 
-  useStartLink(!!uid && !activeLoading, (category, label) =>
+  useStartLink(!!uid && answered, (category, label) =>
     void handleStart(category, { startAt: null, scheduled: false }, undefined, label),
   );
 

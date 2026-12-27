@@ -10,7 +10,9 @@
     {
       "name": "data",
       "files": [
-        "useLocalDraft.ts"
+        "useLocalDraft.ts",
+        "kept.ts",
+        "useKept.ts"
       ]
     }
   ]

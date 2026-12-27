@@ -1,10 +1,11 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo } from 'react';
 
 import { useAuth } from '@/contexts/AuthContext';
 import { logicalDate } from '@/lib/balance';
 import { EMPTY_LOG, setBedtime as saveBedtime, subscribeDayLog } from '@/lib/bedtime-store';
+import { useKept } from '@/shared/data/useKept';
 import type { DayLog } from '@/types/logi';
 
 // ---------------------------------------------------------------------------
@@ -17,26 +18,15 @@ import type { DayLog } from '@/types/logi';
 export function useDayLog(date: string | null) {
   const { uid } = useAuth();
 
-  const [log, setLog] = useState<DayLog>(() => EMPTY_LOG(date ?? ''));
-  const [loading, setLoading] = useState(true);
-
-  const key = uid && date ? `${uid}|${date}` : null;
-  const [prevKey, setPrevKey] = useState(key);
-  if (prevKey !== key) {
-    setPrevKey(key);
-    setLog(EMPTY_LOG(date ?? ''));
-    setLoading(key !== null);
-  }
+  const [kept, setLog] = useKept<DayLog | null>(uid && date ? `${uid}|log|${date}` : null, null);
+  const empty = useMemo(() => EMPTY_LOG(date ?? ''), [date]);
 
   useEffect(() => {
     if (!uid || !date) return;
-    return subscribeDayLog(uid, date, (l) => {
-      setLog(l);
-      setLoading(false);
-    });
-  }, [uid, date]);
+    return subscribeDayLog(uid, date, setLog);
+  }, [uid, date, setLog]);
 
-  return { log, loading };
+  return { log: kept ?? empty, loading: kept === null };
 }
 
 /** '2026-09-05' → '2026-09-04'. Uses the previous noon to stay clear of the 04:00 cut. */

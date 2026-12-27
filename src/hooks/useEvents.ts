@@ -6,6 +6,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useTick } from '@/hooks/useTick';
 import { subscribeEvents } from '@/lib/event-store';
 import { splitEvents } from '@/lib/events';
+import { useKept } from '@/shared/data/useKept';
 import type { EventItem } from '@/types/logi';
 
 const EMPTY: EventItem[] = [];
@@ -21,17 +22,15 @@ export function useEvents() {
   const { uid } = useAuth();
   const now = useTick(60_000, true);
 
-  const [events, setEvents] = useState<EventItem[]>(EMPTY);
-  const [loading, setLoading] = useState(true);
+  const [kept, setEvents] = useKept<EventItem[] | null>(uid ? `${uid}|events` : null, null);
+  const events = kept ?? EMPTY;
   const [error, setError] = useState<string | null>(null);
 
-  // User changed → clear during render, do not wait for an effect.
+  // User changed → clear during render. The list itself is keyed by the uid.
   const [prevUid, setPrevUid] = useState(uid);
   if (prevUid !== uid) {
     setPrevUid(uid);
-    setEvents(EMPTY);
     setError(null);
-    setLoading(uid !== null);
   }
 
   useEffect(() => {
@@ -40,18 +39,16 @@ export function useEvents() {
       uid,
       (list) => {
         setEvents(list);
-        setLoading(false);
         setError(null);
       },
       (e) => {
         setError(e instanceof Error ? e.message : String(e));
-        setLoading(false);
       }
     );
     return unsub;
-  }, [uid]);
+  }, [uid, setEvents]);
 
   const { upcoming, past } = useMemo(() => splitEvents(events, now), [events, now]);
 
-  return { events, upcoming, past, now, loading, error };
+  return { events, upcoming, past, now, loading: kept === null && error === null, error };
 }
