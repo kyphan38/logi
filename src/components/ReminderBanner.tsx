@@ -8,7 +8,7 @@
 // ============================================================
 
 import type { Reminder } from '@/lib/reminders';
-import { btn } from '@/lib/ui';
+import { ROW_BUTTON } from '@/lib/ui';
 
 export default function ReminderBanner({
   reminder,
@@ -26,7 +26,7 @@ export default function ReminderBanner({
   return (
     <div className="border-l-2 border-line-strong py-1 pl-3">
       <div className="flex items-start justify-between gap-3">
-        <p className="text-sm text-ink">{reminder.text}</p>
+        <p className="text-[15px] text-ink">{reminder.text}</p>
         <button
           type="button"
           onClick={onDismiss}
@@ -42,7 +42,7 @@ export default function ReminderBanner({
           type="button"
           onClick={onStartLearn}
           disabled={busy}
-          className={`${btn('primary')} mt-2 w-full`}
+          className={`${ROW_BUTTON} mt-2`}
         >
           Start Learn
         </button>

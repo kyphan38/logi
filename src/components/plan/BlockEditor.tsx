@@ -16,7 +16,7 @@ export default function BlockEditor({ onAdd, onCancel }: { onAdd: (b: PlanBlock)
   const block = cleanBlock({ start, end, category });
 
   return (
-    <div className="flex flex-col gap-3 rounded-md border border-line-strong bg-surface-1 p-3">
+    <div className="flex flex-col gap-3 border-t border-line pt-3">
       <div className="flex flex-wrap items-center gap-2 text-[13px] text-ink-muted">
         <input type="time" value={start} onChange={(e) => setStart(e.target.value)} aria-label="Start" className={FIELD} />
         <span aria-hidden="true">-</span>

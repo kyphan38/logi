@@ -266,7 +266,7 @@ export function ItemSheet({
         </div>
 
         <p className={LABEL}>Time</p>
-        <div className="mb-2 grid grid-cols-6 gap-1.5">
+        <div className="mb-2 grid grid-cols-[repeat(5,minmax(0,1fr))_minmax(4rem,1.2fr)] gap-1.5">
           <button
             type="button"
             aria-pressed={minutes === null && !custom}

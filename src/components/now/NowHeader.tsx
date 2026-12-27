@@ -1,14 +1,12 @@
 'use client';
 
-import MoonIcon from '@/components/MoonIcon';
 import TopBar from '@/components/TopBar';
 import { formatBedtime } from '@/lib/bedtime';
-import { formatDuration, prettyDay } from '@/lib/datetime';
+import { dayMonth, hm } from '@/lib/datetime';
 
-/**
- * Title and gear on top. Date, hours, bedtime and (in the evening) "today"
- * share one quiet line below, so the gear never has to share its corner.
- */
+const WORD = '-my-2 min-h-11 transition hover:text-ink active:text-ink disabled:opacity-50';
+
+/** Title and gear on top; date, hours, bedtime and (in the evening) the summary in one quiet line. */
 export default function NowHeader({
   today,
   trackedMs,
@@ -32,36 +30,32 @@ export default function NowHeader({
   return (
     <div className="flex flex-col">
       <TopBar>
-        <h1 className="text-2xl font-semibold tracking-tight">Now</h1>
+        <h1 className="text-2xl font-semibold tracking-[-0.01em]">Today</h1>
       </TopBar>
-      <p className="flex min-h-11 flex-wrap items-center gap-2 text-sm tabular-nums text-ink-muted">
-        <span>{prettyDay(today)}</span>
+      <p className="flex flex-wrap items-center gap-x-1.5 text-sm tabular-nums text-ink-soft">
+        <span>{dayMonth(today)}</span>
         <span aria-hidden="true">·</span>
-        <span>{formatDuration(trackedMs)} tracked</span>
+        <span>{hm(trackedMs)} tracked</span>
         <span aria-hidden="true">·</span>
         <button
           type="button"
           onClick={onBedtime}
           disabled={busy}
           aria-label={bedtimeAt ? `Bedtime ${formatBedtime(bedtimeAt)}, tap to edit` : 'Log bedtime'}
-          className="transition hover:text-ink active:scale-95 active:text-ink disabled:opacity-50"
+          className={WORD}
         >
-          <MoonIcon /> {bedtimeAt ? formatBedtime(bedtimeAt) : 'bedtime'}
+          {bedtimeAt ? `bed ${formatBedtime(bedtimeAt)}` : 'log bedtime'}
         </button>
         {showToday ? (
           <>
             <span aria-hidden="true">·</span>
-            <button
-              type="button"
-              onClick={onToday}
-              className="transition hover:text-ink active:scale-95 active:text-ink"
-            >
-              today
+            <button type="button" onClick={onToday} className={WORD}>
+              summary
             </button>
           </>
         ) : null}
       </p>
-      {bedtimeHint ? <p className="text-sm text-ink-soft">{bedtimeHint}</p> : null}
+      {bedtimeHint ? <p className="mt-1.5 text-sm text-ink">{bedtimeHint}</p> : null}
     </div>
   );
 }

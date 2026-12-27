@@ -11,10 +11,10 @@ import { fromLocalInput, toLocalInput } from '@/lib/datetime';
 import type { ParsedCommand } from '@/lib/parse-sanitize';
 import type { MissingField } from '@/lib/voice-command';
 import { CATEGORIES, CATEGORY_LABEL, type Activity, type Category } from '@/types/logi';
-import { btn } from '@/lib/ui';
+import { PANEL_BUTTON } from '@/lib/ui';
 
 const FIELD =
-  'min-h-11 w-full rounded-md border border-line bg-surface-2 px-3 text-base';
+  'min-h-11 w-full rounded-md border border-line-strong bg-surface-0 px-3 text-base';
 const MISSING = 'border-ink';
 
 const INTENT_TITLE: Record<ParsedCommand['intent'], string> = {
@@ -27,6 +27,19 @@ const INTENT_TITLE: Record<ParsedCommand['intent'], string> = {
   bedtime: 'Log bedtime?',
   clarify: 'One question',
   unknown: 'Not sure',
+};
+
+/** The word on the right button says what will happen. */
+const ACTION: Record<ParsedCommand['intent'], string> = {
+  start: 'Start',
+  stop: 'Stop',
+  log_past: 'Add',
+  schedule: 'Add',
+  edit: 'Save',
+  delete: 'Delete',
+  bedtime: 'Add',
+  clarify: 'Confirm',
+  unknown: 'Confirm',
 };
 
 export default function ParseConfirmCard({
@@ -109,27 +122,18 @@ export default function ParseConfirmCard({
   const hi = (f: MissingField) => (gaps.some((g) => g.field === f) ? ` ${MISSING}` : '');
 
   return (
-    <div
-      className="rounded-lg border border-line bg-surface-2 p-4"
-      role="group"
-      aria-label="Confirm voice entry"
-    >
+    <div className="flex flex-col gap-3" role="group" aria-label="Confirm voice entry">
+      {cmd.transcript ? <p className="text-sm text-ink-soft">You said: &quot;{cmd.transcript}&quot;</p> : null}
       <div className="flex items-baseline justify-between gap-2">
-        <h2 className="text-base font-semibold tracking-tight">{INTENT_TITLE[cmd.intent]}</h2>
-        <span className="text-xs text-ink-muted">
-          {Math.round(cmd.confidence * 100)}% sure
-        </span>
+        <h2 className="text-xl font-medium text-ink">{INTENT_TITLE[cmd.intent]}</h2>
+        <span className="text-[13px] tabular-nums text-ink-soft">{Math.round(cmd.confidence * 100)}% sure</span>
       </div>
 
-      {cmd.transcript ? (
-        <p className="mt-1 text-sm italic text-ink-muted">“{cmd.transcript}”</p>
-      ) : null}
-
-      <div className="mt-3 flex flex-col gap-3">
+      <div className="flex flex-col gap-3">
         {isBedtime ? (
           <label className="flex flex-col gap-1">
-            <span className="text-xs font-medium text-ink-muted">
-              Bedtime <span className="font-normal">(a marker, not a session)</span>
+            <span className="text-[13px] text-ink-soft">
+              Bedtime <span className="text-ink-muted">(a marker, not a session)</span>
             </span>
             <input
               type="datetime-local"
@@ -143,12 +147,12 @@ export default function ParseConfirmCard({
 
         {needsTarget && fixedTarget ? (
           <div className="flex flex-col gap-1">
-            <span className="text-xs font-medium text-ink-muted">Session</span>
+            <span className="text-[13px] text-ink-soft">Session</span>
             <p className={`${FIELD} flex items-center`}>{cmd.targetText ?? 'The record you named'}</p>
           </div>
         ) : needsTarget ? (
           <label className="flex flex-col gap-1">
-            <span className="text-xs font-medium text-ink-muted">Session</span>
+            <span className="text-[13px] text-ink-soft">Session</span>
             <select
               value={target}
               disabled={busy}
@@ -168,7 +172,7 @@ export default function ParseConfirmCard({
 
         {needsCategory ? (
           <label className="flex flex-col gap-1">
-            <span className="text-xs font-medium text-ink-muted">Category</span>
+            <span className="text-[13px] text-ink-soft">Category</span>
             <select
               value={category}
               disabled={busy}
@@ -187,8 +191,8 @@ export default function ParseConfirmCard({
 
         {needsCategory ? (
           <label className="flex flex-col gap-1">
-            <span className="text-xs font-medium text-ink-muted">
-              Label <span className="font-normal">(optional)</span>
+            <span className="text-[13px] text-ink-soft">
+              Label <span className="text-ink-muted">(optional)</span>
             </span>
             <input
               type="text"
@@ -204,7 +208,7 @@ export default function ParseConfirmCard({
         {needsTime ? (
           <div className="flex gap-2">
             <label className="flex flex-1 flex-col gap-1">
-              <span className="text-xs font-medium text-ink-muted">Start</span>
+              <span className="text-[13px] text-ink-soft">Start</span>
               <input
                 type="datetime-local"
                 value={startStr}
@@ -215,7 +219,7 @@ export default function ParseConfirmCard({
             </label>
             {showEnd ? (
               <label className="flex flex-1 flex-col gap-1">
-                <span className="text-xs font-medium text-ink-muted">End</span>
+                <span className="text-[13px] text-ink-soft">End</span>
                 <input
                   type="datetime-local"
                   value={endStr}
@@ -227,7 +231,7 @@ export default function ParseConfirmCard({
             ) : running ? (
               // An empty field here makes people think they must fill it. Say plainly it is running.
               <div className="flex flex-1 flex-col gap-1">
-                <span className="text-xs font-medium text-ink-muted">End</span>
+                <span className="text-[13px] text-ink-soft">End</span>
                 <p className={`${FIELD} flex items-center text-ink-muted`}>
                   running
                 </p>
@@ -236,31 +240,26 @@ export default function ParseConfirmCard({
           </div>
         ) : null}
 
-        {cmd.overlap ? <p className="text-xs text-ink-muted">Overlaps {cmd.overlap}.</p> : null}
+        {cmd.overlap ? <p className="text-[13px] text-ink-muted">Overlaps {cmd.overlap}.</p> : null}
 
         {problem ? (
-          <p role="alert" className="text-xs font-medium text-ink">
+          <p role="alert" className="text-[13px] font-medium text-ink">
             {problem}
           </p>
         ) : null}
       </div>
 
-      <div className="mt-4 flex gap-2">
-        <button
-          type="button"
-          onClick={onCancel}
-          disabled={busy}
-          className="min-h-11 flex-1 rounded-md border border-line text-sm font-medium disabled:opacity-50"
-        >
+      <div className="grid grid-cols-2 gap-2">
+        <button type="button" onClick={onCancel} disabled={busy} className={`${PANEL_BUTTON} border-line-strong`}>
           Cancel
         </button>
         <button
           type="button"
           onClick={confirm}
           disabled={busy || !ready}
-          className={`${btn('primary')} flex-1`}
+          className={`${PANEL_BUTTON} border-ink font-medium`}
         >
-          {busy ? 'Saving…' : isDelete ? 'Delete' : 'Confirm'}
+          {busy ? 'Saving' : ACTION[cmd.intent]}
         </button>
       </div>
     </div>

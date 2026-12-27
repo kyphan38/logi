@@ -1,67 +1,42 @@
 'use client';
 
 // ---------------------------------------------------------------------------
-// logi - Day picker on the History screen
+// logi - Day picker on History > Day
 //
-// The old version was a SIDE-SCROLLING strip of 7 days (today at the end).
-// Two problems:
-//   1. 7 cells + a calendar button were wider than 375px → the page swayed sideways
-//   2. "Last 7 days" spans two weeks, so week boundaries were invisible
-//
-// This one is a FIXED 7-column grid: the exact week (Mon → Sun) holding the
-// selected day. No `overflow-x` anywhere → no side scroll. Weeks change with
-// two arrow buttons, not swipes (swipes caused the bug).
+// A FIXED 7-column grid: the exact week (Mon to Sun) holding the selected day.
+// No `overflow-x` anywhere, so the page never sways sideways. Weeks change with
+// two arrow buttons, not swipes.
 // ---------------------------------------------------------------------------
+import { mondayOf } from '@/lib/range';
 import { addDays } from '@/lib/timeline';
-import { CATEGORY_COLOR, type Category } from '@/types/logi';
 
-/** One segment of the mini bar: category + share of that day's logged hours. */
-export interface DayBar {
-  c: Category;
-  pct: number;
-}
-
-/** First letter of each weekday, starting Monday. */
-const DOW = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+const DOW = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 function toDate(date: string): Date {
   const [y, m, d] = date.split('-').map(Number);
   return new Date(y, m - 1, d);
 }
 
-/** Monday of the week holding `date`. getDay(): 0 = Sun, so Sunday steps back 6 days. */
-function mondayOf(date: string): string {
-  const shift = (toDate(date).getDay() + 6) % 7;
-  return addDays(date, -shift);
-}
-
-/** "Aug 24 – 30", across months "Aug 31 – Sep 6". */
-function weekLabel(monday: string, sunday: string): string {
+/** "21 - 27 Dec", across months "28 Dec - 3 Jan". */
+export function weekSpan(monday: string): string {
   const a = toDate(monday);
-  const b = toDate(sunday);
-  const mon = (d: Date) => d.toLocaleDateString([], { month: 'short' });
-  const left = `${mon(a)} ${a.getDate()}`;
-  const right = a.getMonth() === b.getMonth() ? `${b.getDate()}` : `${mon(b)} ${b.getDate()}`;
-  return `${left} – ${right}`;
+  const b = toDate(addDays(monday, 6));
+  const mon = (d: Date) => d.toLocaleDateString('en-US', { month: 'short' });
+  const left = a.getMonth() === b.getMonth() ? `${a.getDate()}` : `${a.getDate()} ${mon(a)}`;
+  return `${left} - ${b.getDate()} ${mon(b)}`;
 }
 
 export default function DateStrip({
   today,
   selected,
-  bars,
   onSelect,
 }: {
   /** Today's logical day. Days after it cannot be tapped. */
   today: string;
   selected: string;
-  /** date → category shares. Missing key = nothing logged that day. */
-  bars: Record<string, DayBar[]>;
   onSelect: (date: string) => void;
 }) {
   const monday = mondayOf(selected);
-  const days = Array.from({ length: 7 }, (_, i) => addDays(monday, i));
-  const sunday = days[6];
-
   // This week is the last one - nothing ahead to see.
   const atCurrentWeek = monday >= mondayOf(today);
 
@@ -73,70 +48,43 @@ export default function DateStrip({
   };
 
   return (
-    <div className="flex flex-col gap-2">
-      <div className="flex items-center gap-1">
+    <div className="flex flex-col gap-1">
+      <div className="flex items-center justify-between">
         <Arrow dir="prev" onClick={() => goWeek(-1)} />
-        <p className="flex-1 truncate text-center text-[13px] tabular-nums text-ink-soft">
-          {weekLabel(monday, sunday)}
-        </p>
-        <Arrow dir="next" disabled={atCurrentWeek} onClick={() => goWeek(1)} />
-
-        <label className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-ink-muted">
-          <span className="sr-only">Pick a date</span>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-5 w-5">
-            <rect x="3" y="5" width="18" height="16" rx="2" />
-            <path d="M3 10h18M8 3v4M16 3v4" strokeLinecap="round" />
-          </svg>
+        {/* The native date picker sits over the words, so a tap opens it. */}
+        <label className="relative flex h-11 items-center px-3 text-sm tabular-nums text-ink-soft">
+          {weekSpan(monday)}
           <input
             type="date"
+            aria-label="Pick a date"
             value={selected}
             max={today}
             onChange={(e) => e.target.value && onSelect(e.target.value)}
-            className="absolute inset-0 h-full w-full opacity-0"
+            onClick={(e) => e.currentTarget.showPicker?.()}
+            className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
           />
         </label>
+        <Arrow dir="next" disabled={atCurrentWeek} onClick={() => goWeek(1)} />
       </div>
 
-      {/* 7 equal columns - never wider than the screen. */}
       <div className="grid grid-cols-7 gap-1">
-        {days.map((d, i) => {
+        {DOW.map((name, i) => {
+          const d = addDays(monday, i);
           const active = d === selected;
-          const future = d > today;
           return (
             <button
               key={d}
               type="button"
-              disabled={future}
+              disabled={d > today}
               onClick={() => onSelect(d)}
               aria-current={active ? 'date' : undefined}
               className={[
-                'flex min-h-[52px] min-w-0 flex-col items-center justify-center gap-0.5 rounded-md text-xs transition',
-                active
-                  ? 'bg-ink text-surface-0'
-                  : future
-                    ? 'text-ink-muted opacity-40'
-                    : 'text-ink-soft active:scale-[0.97]',
+                'flex h-[54px] min-w-0 flex-col items-center justify-center rounded-md text-xs leading-[1.3] transition active:scale-[0.97] disabled:opacity-40',
+                active ? 'bg-ink text-surface-0' : 'text-ink',
               ].join(' ')}
             >
-              <span className={active ? '' : 'text-ink-muted'}>{DOW[i]}</span>
-              <span className="text-sm font-semibold tabular-nums">{toDate(d).getDate()}</span>
-              {/* One glance shows which days Work swallowed. */}
-              <span
-                aria-hidden="true"
-                className="flex w-6 overflow-hidden rounded-full"
-                style={{ height: active ? 5 : 4 }}
-              >
-                {(bars[d] ?? []).length > 0 ? (
-                  bars[d].map((b) => (
-                    <span
-                      key={b.c}
-                      style={{ width: `${b.pct}%`, backgroundColor: CATEGORY_COLOR[b.c] }}
-                    />
-                  ))
-                ) : (
-                  <span className={future ? 'w-full' : 'w-full bg-line-strong'} />
-                )}
-              </span>
+              {name}
+              <span className="text-[17px] font-medium tabular-nums">{toDate(d).getDate()}</span>
             </button>
           );
         })}
@@ -145,24 +93,16 @@ export default function DateStrip({
   );
 }
 
-function Arrow({
-  dir,
-  disabled,
-  onClick,
-}: {
-  dir: 'prev' | 'next';
-  disabled?: boolean;
-  onClick: () => void;
-}) {
+function Arrow({ dir, disabled, onClick }: { dir: 'prev' | 'next'; disabled?: boolean; onClick: () => void }) {
   return (
     <button
       type="button"
       onClick={onClick}
       disabled={disabled}
       aria-label={dir === 'prev' ? 'Previous week' : 'Next week'}
-      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-ink-soft transition active:scale-[0.95] disabled:opacity-25"
+      className="flex h-11 w-11 shrink-0 items-center justify-center text-ink-soft transition hover:text-ink active:scale-[0.95] disabled:opacity-25"
     >
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4" aria-hidden="true">
         <path d={dir === 'prev' ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7'} strokeLinecap="round" strokeLinejoin="round" />
       </svg>
     </button>

@@ -5,18 +5,16 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { minutesLabel, type RoutineDayGroup } from '@/lib/routine';
 import { MOVE_LIMIT_PX, isRealTap, type Press } from '@/lib/tap-guard';
 import type { RoutineItem } from '@/types/logi';
-import { LABEL } from '@/lib/ui';
+import { HEADING, ROW_BUTTON } from '@/lib/ui';
 
 // ---------------------------------------------------------------------------
-// logi - Today's routine on the Now screen (Stage 10)
+// logi - Today's routine on the Today screen (Stage 10)
 //
-// Below the 4-button grid. Collapsed to one "Routine 3/8" row by default so
-// Now stays short; tapping it opens the whole day. One block per group:
-// title + a "2/3" count, then one row per item with a checkbox. Tap again to
-// untick. No Undo: a mistap is undone by tapping again. An item with a
-// category gets a Start button that runs it as a session.
+// Shows only the next open item, so the page stays short; "Show all" opens the
+// whole day. Tap again to untick. No Undo: a mistap is undone by tapping again.
+// An item with a category gets a Start button that runs it as a session.
 //
-// Taps share the scroll mistap guard with the button grid - this list is
+// Taps share the scroll mistap guard with the Start buttons - this list is
 // long, so a swipe ending on a row is common.
 // ---------------------------------------------------------------------------
 
@@ -92,75 +90,48 @@ export default function RoutineChecklist({
 
   const total = groups.reduce((n, g) => n + g.items.length, 0);
   const doneAll = groups.reduce((n, g) => n + g.done, 0);
-  // Planned time of today's items. Items with no length add nothing.
-  const totalMin = groups.reduce(
-    (n, g) => n + g.items.reduce((m, it) => m + (it.minutes ?? 0), 0),
-    0
-  );
+  const next = groups.flatMap((g) => g.items).find((it) => !isChecked(it.id)) ?? null;
+  const shown = open
+    ? groups
+    : groups.flatMap((g) => (next && g.items.includes(next) ? [{ ...g, items: [next] }] : []));
 
   return (
-    <section aria-label="Today's routine" className="flex flex-col gap-4">
-      <button
-        type="button"
-        aria-expanded={open}
-        onClick={() => setOpen((o) => !o)}
-        className="-my-2 flex min-h-11 items-center justify-between gap-3 px-1 text-left"
-      >
-        <span className="text-xs text-ink-soft">
-          <span className="font-semibold uppercase tracking-wide">Routine</span>
-          {totalMin > 0 ? (
-            <span className="tabular-nums text-ink-muted"> · {minutesLabel(totalMin)}</span>
-          ) : null}
-        </span>
-        <span className="flex items-center gap-1.5 text-xs tabular-nums text-ink-muted">
-          {doneAll}/{total}
-          <svg
-            viewBox="0 0 16 16"
-            className={`h-4 w-4 transition-transform ${open ? 'rotate-180' : ''}`}
-            fill="none"
-            aria-hidden="true"
+    <section aria-label="Today's routine" className="flex flex-col">
+      <div className="flex items-center justify-between gap-3">
+        <h2 className={HEADING}>
+          Routine{' '}
+          <span
+            // A new key replays `pop` once when the day becomes complete.
+            key={next ? 'open' : 'complete'}
+            className={`inline-block font-normal tabular-nums text-ink-soft ${!next && touched.size > 0 ? 'pop' : ''}`}
           >
-            <path
-              d="M4 6l4 4 4-4"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
-        </span>
-      </button>
+            {doneAll} of {total}
+          </span>
+        </h2>
+        <button
+          type="button"
+          aria-expanded={open}
+          onClick={() => setOpen((o) => !o)}
+          className="min-h-11 text-sm text-ink-soft hover:text-ink active:text-ink"
+        >
+          {open ? 'Show next' : 'Show all'}
+        </button>
+      </div>
 
-      {open && groups.map(({ group, items, done }) => {
-        const complete = done === items.length;
-        const acted = items.some((it) => touched.has(it.id));
+      {shown.map(({ group, items }, gi) => {
         return (
-          <div key={group.id} className="flex flex-col gap-1.5">
-            <div className="flex items-baseline justify-between gap-3 px-1">
-              <h2 className={`${LABEL} truncate`}>
-                {group.title}
-              </h2>
-              <span
-                // A new key replays `pop` once when the group becomes complete.
-                key={complete ? 'complete' : 'open'}
-                className={[
-                  'inline-block shrink-0 text-xs tabular-nums',
-                  complete ? 'font-medium text-ink' : 'text-ink-muted',
-                  complete && acted ? 'pop' : '',
-                ].join(' ')}
-              >
-                {done}/{items.length}
-              </span>
-            </div>
-
-            <ul className="flex flex-col border-y border-line">
-              {items.map((item, i) => {
+          <div key={group.id} className="flex flex-col">
+            {open && groups.length > 1 ? (
+              <h3 className={`truncate pb-1.5 text-sm text-ink-soft ${gi > 0 ? 'pt-4' : 'pt-1'}`}>{group.title}</h3>
+            ) : null}
+            <ul className="flex flex-col">
+              {items.map((item) => {
                 const on = isChecked(item.id);
                 const moved = touched.has(item.id);
                 return (
                   <li
                     key={item.id}
-                    className={['flex items-center', i > 0 ? 'border-t border-line' : ''].join(' ')}
+                    className="flex items-center border-t border-line"
                   >
                     <button
                       type="button"
@@ -178,12 +149,12 @@ export default function RoutineChecklist({
                         }
                       }}
                       onContextMenu={(e) => e.preventDefault()}
-                      className="flex min-h-11 min-w-0 flex-1 select-none items-center gap-3 px-1 text-left touch-manipulation transition active:bg-surface-2"
+                      className="flex min-h-12 min-w-0 flex-1 select-none items-center gap-3 text-left touch-manipulation transition active:bg-surface-1"
                     >
                       <span
                         aria-hidden="true"
                         className={[
-                          'flex h-5 w-5 shrink-0 items-center justify-center rounded-[5px] border',
+                          'flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-sm border-[1.5px]',
                           on ? 'border-ink bg-ink text-surface-0' : 'border-line-strong',
                         ].join(' ')}
                       >
@@ -204,7 +175,7 @@ export default function RoutineChecklist({
                         ) : null}
                       </span>
                       <span
-                        className={['min-w-0 flex-1 text-sm', on ? 'text-ink-muted' : 'text-ink'].join(' ')}
+                        className={['min-w-0 flex-1 text-[15px]', on ? 'text-ink-soft' : 'text-ink'].join(' ')}
                       >
                         {/* The strike grows across the text itself, not the whole row. */}
                         <span className="relative">
@@ -218,14 +189,14 @@ export default function RoutineChecklist({
                         </span>
                       </span>
                       {item.minutes ? (
-                        <span className="shrink-0 text-xs tabular-nums text-ink-muted">
+                        <span className="shrink-0 text-sm tabular-nums text-ink-soft">
                           {minutesLabel(item.minutes)}
                         </span>
                       ) : null}
                     </button>
                     {item.category && !on ? (
                       runningIds.has(item.id) ? (
-                        <span className="flex min-h-11 shrink-0 items-center px-3 text-xs font-medium text-ink-soft">
+                        <span className="flex min-h-11 shrink-0 items-center pl-3 text-sm text-ink-soft">
                           Running
                         </span>
                       ) : (
@@ -234,7 +205,7 @@ export default function RoutineChecklist({
                           onClick={() => onStart(item)}
                           disabled={busy}
                           aria-label={`Start ${item.text}`}
-                          className="ml-1 min-h-9 shrink-0 rounded-md border border-line-strong px-3 text-xs font-medium text-ink-soft transition active:scale-[0.97] disabled:opacity-40"
+                          className={`${ROW_BUTTON} ml-3`}
                         >
                           Start
                         </button>

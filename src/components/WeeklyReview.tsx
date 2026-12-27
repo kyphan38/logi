@@ -4,12 +4,12 @@
 // logi - Weekly Review (Stage 6 Task 1)
 //
 // Three screens, swiped sideways. Uses CSS scroll-snap, no extra library.
-// Screen 1 reuses Stage 5's BalanceBars - no second chart drawn.
+// Screen 1 reuses the hour rows of History - no second chart drawn.
 // ------------------------------------------------------------
 
 import { useMemo, useRef, useState } from 'react';
 
-import BalanceBars from '@/components/BalanceBars';
+import HoursRow from '@/components/history/HoursRow';
 import { useAuth } from '@/contexts/AuthContext';
 import { useInsight } from '@/hooks/useInsight';
 import { useReviewData } from '@/hooks/useReview';
@@ -115,7 +115,17 @@ export default function WeeklyReview({ week, onClose }: Props) {
             <p className="text-[13px] text-ink-muted">Loading…</p>
           ) : (
             <>
-              <BalanceBars rows={summary.rows} showDeviation />
+              <div className="flex flex-col gap-4">
+                {summary.rows.map((r) => (
+                  <HoursRow
+                    key={r.category}
+                    category={r.category}
+                    did={r.actual}
+                    goal={r.expected}
+                    note={r.flag === 'under' ? 'behind' : ''}
+                  />
+                ))}
+              </div>
               <p className="text-[13px] tabular-nums text-ink-muted">
                 {logQualityLine(summary.quality)}
               </p>

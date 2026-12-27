@@ -2,34 +2,27 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { catInk, catTint } from '@/lib/category-style';
+import { catTint } from '@/lib/category-style';
 import { reducedMotion } from '@/lib/motion';
 import type { NowTile } from '@/lib/day-progress';
 import { MOVE_LIMIT_PX, isRealTap, type Press } from '@/lib/tap-guard';
-import { CATEGORY_COLOR, CATEGORY_LABEL, type Category } from '@/types/logi';
+import { HEADING } from '@/lib/ui';
+import { CATEGORY_LABEL, type Category } from '@/types/logi';
 
 import StartWhenSheet, { type StartWhen } from './StartWhenSheet';
 
 // -----------------------------------------------------------------------------
-// logi - The grid of 4 Start buttons (AMENDMENT-remove-sleep 6b + 6c)
-//
-// The button itself is the gauge: each has a 3px strip at the bottom edge,
-// comparing today's hours with THAT day's target. No extra line, yet you see
-// which one is short.
+// logi - One Start button per category that is not running
 //
 // Start stays ONE tap - no confirm, no long-press. Mistap protection lives in
-// `isRealTap()`, not in a confirmation step.
+// `isRealTap()`, not in a confirmation step. Holding opens the time sheet.
 // -----------------------------------------------------------------------------
 
 /** Held longer than `isRealTap`'s threshold → open the time sheet, not Start. */
 const LONG_PRESS_MS = 500;
 
-/** The strips grow from 0 on the first open of the app, not on every visit. */
-let stripsGrown = false;
-
-/** The strong ink segment at the right edge when over target (gray only, DESIGN.md). */
-const OVER_PCT = 14;
-const OVER_COLOR = 'var(--text-primary)';
+/** Next to a running session the rest share one row. */
+const COLS: Record<number, string> = { 1: 'grid-cols-1', 2: 'grid-cols-2', 3: 'grid-cols-3' };
 
 export default function CategoryGrid({
   tiles,
@@ -37,8 +30,6 @@ export default function CategoryGrid({
   busy,
   now,
   onStart,
-  onFocusRunning,
-  onEditRunning,
 }: {
   /** Today's progress for all 4 categories, in CATEGORIES order. */
   tiles: NowTile[];
@@ -47,12 +38,6 @@ export default function CategoryGrid({
   /** The page's "now", so time labels in the sheet match the recorded time. */
   now: number;
   onStart: (category: Category, when: StartWhen) => void;
-  onFocusRunning: (category: Category) => void;
-  /**
-   * Long-press on a RUNNING button. `Before` on a running category always throws
-   * `duplicate`, so the real intent is almost always "I started at the wrong time".
-   */
-  onEditRunning: (category: Category) => void;
 }) {
   const [sheetFor, setSheetFor] = useState<Category | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -61,18 +46,6 @@ export default function CategoryGrid({
   const lastScrollAt = useRef<number | null>(null);
   // The tile being held, so the sink effect can be undone from any path.
   const held = useRef<HTMLElement | null>(null);
-  const [grown, setGrown] = useState(stripsGrown);
-
-  useEffect(() => {
-    if (stripsGrown) return;
-    // One frame at 0 first, so the transition has a start. The flag is set in
-    // the frame, so a cancelled effect (Strict Mode) can still run again.
-    const raf = requestAnimationFrame(() => {
-      stripsGrown = true;
-      setGrown(true);
-    });
-    return () => cancelAnimationFrame(raf);
-  }, []);
 
   const clear = useCallback(() => {
     if (timer.current) {
@@ -115,8 +88,7 @@ export default function CategoryGrid({
       held.current = null;
       navigator.vibrate?.(10);
       longFired.current = true;
-      if (running.has(c)) onEditRunning(c);
-      else setSheetFor(c);
+      setSheetFor(c);
     }, LONG_PRESS_MS);
   };
 
@@ -152,94 +124,50 @@ export default function CategoryGrid({
       lastScrollAt: lastScrollAt.current,
     };
     if (!isRealTap(p)) return;
-    if (running.has(c)) onFocusRunning(c);
-    else onStart(c, { startAt: null, scheduled: false });
+    onStart(c, { startAt: null, scheduled: false });
   };
+
+  const free = tiles.filter((t) => !running.has(t.category));
+  const idle = running.size === 0;
+  const title = idle ? 'Start' : 'Start another';
 
   return (
     <>
-      <div className="grid grid-cols-2 gap-3">
-        {tiles.map((t) => {
-          const c = t.category;
-          const isRunning = running.has(c);
-          return (
-            <button
-              key={c}
-              type="button"
-              disabled={busy}
-              onPointerDown={(e) => pressStart(c, e)}
-              onPointerMove={pressMove}
-              onPointerUp={(e) => press(c, e)}
-              onPointerLeave={cancel}
-              onPointerCancel={cancel}
-              onContextMenu={(e) => e.preventDefault()}
-              aria-label={
-                isRunning
-                  ? `${CATEGORY_LABEL[c]} running, ${t.label}, tap to view, hold to edit`
-                  : `Start ${CATEGORY_LABEL[c]}, ${t.label}, hold to pick a time`
-              }
-              className={[
-                // A gray HAIRLINE border for every button. Four pastel borders side
-                // by side is what made this screen busy - category color shrinks to one dot.
-                'relative flex min-h-[72px] select-none flex-col items-start justify-center gap-1',
-                'overflow-hidden rounded-md border border-line px-3 py-2 text-left transition md:min-h-[96px]',
-                'touch-manipulation active:scale-[0.98] disabled:opacity-50',
-                isRunning ? 'text-ink' : 'bg-surface-1 text-ink active:bg-surface-2',
-              ].join(' ')}
-              style={
-                isRunning
-                  ? { backgroundColor: catTint(c), borderColor: CATEGORY_COLOR[c], color: catInk(c) }
-                  : undefined
-              }
-            >
-              <span className="flex items-center gap-2">
-                <span
-                  aria-hidden="true"
-                  className={`h-[7px] w-[7px] shrink-0 rounded-full ${isRunning ? 'breathe' : ''}`}
-                  style={{ backgroundColor: CATEGORY_COLOR[c] }}
-                />
-                <span className="text-sm font-medium md:text-base">{CATEGORY_LABEL[c]}</span>
-              </span>
-
-              <span className="text-xs tabular-nums text-ink-muted">{t.label}</span>
-
-              {isRunning ? (
-                <span className="absolute right-2 top-1.5 text-[10px] opacity-80">running</span>
-              ) : (
-                // The long-press gesture is not discoverable. A faint mark in the
-                // corner is enough to try once, without a second button on the same button.
-                <span aria-hidden="true" className="absolute right-2 top-1 text-sm text-ink-muted">
-                  ⋯
-                </span>
-              )}
-
-              {/* Progress strip. No target means NO strip - an empty strip looks
-                  like "did nothing", when really no goal was set today. */}
-              {t.noTarget ? null : (
-                <span
-                  aria-hidden="true"
-                  className="absolute inset-x-0 bottom-0 h-[3px] bg-surface-2"
-                >
-                  <span
-                    className="absolute inset-0 origin-left"
-                    style={{
-                      transform: `scaleX(${grown ? t.fill : 0})`,
-                      transition: 'transform 600ms var(--ease-soft)',
-                      backgroundColor: CATEGORY_COLOR[c],
-                    }}
-                  />
-                  {t.over ? (
-                    <span
-                      className="absolute inset-y-0 right-0"
-                      style={{ width: `${OVER_PCT}%`, backgroundColor: OVER_COLOR }}
-                    />
-                  ) : null}
-                </span>
-              )}
-            </button>
-          );
-        })}
-      </div>
+      {free.length > 0 ? (
+        <section aria-label={title} className="flex flex-col gap-2.5">
+          <div className="flex items-baseline justify-between gap-3">
+            <h2 className={HEADING}>{title}</h2>
+            <span className="text-sm text-ink-soft">Hold to pick a time</span>
+          </div>
+          <div className={`grid gap-2 ${COLS[free.length] ?? 'grid-cols-2'}`}>
+            {free.map(({ category: c, label }) => (
+              <button
+                key={c}
+                type="button"
+                disabled={busy}
+                onPointerDown={(e) => pressStart(c, e)}
+                onPointerMove={pressMove}
+                onPointerUp={(e) => press(c, e)}
+                onPointerLeave={cancel}
+                onPointerCancel={cancel}
+                onContextMenu={(e) => e.preventDefault()}
+                onKeyDown={(e) => {
+                  // The keyboard does not go through pointer events.
+                  if (e.key !== 'Enter' && e.key !== ' ') return;
+                  e.preventDefault();
+                  if (e.repeat) return;
+                  onStart(c, { startAt: null, scheduled: false });
+                }}
+                aria-label={`Start ${CATEGORY_LABEL[c]}, ${label}, hold to pick a time`}
+                className="h-[52px] touch-manipulation select-none rounded-md text-[15px] text-ink transition active:scale-[0.98] disabled:opacity-50"
+                style={{ backgroundColor: catTint(c) }}
+              >
+                {CATEGORY_LABEL[c]}
+              </button>
+            ))}
+          </div>
+        </section>
+      ) : null}
 
       {sheetFor ? (
         <StartWhenSheet

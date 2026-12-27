@@ -48,7 +48,7 @@ export default function InsightPanel({ activities, range, weekTargets, now }: Pr
       ) : state === 'loading' ? (
         <Loading />
       ) : state === 'error' ? (
-        <div className="flex items-center justify-between gap-3 rounded-md border border-line-strong bg-surface-1 p-3">
+        <div className="flex items-center justify-between gap-3">
           <p className="min-w-0 text-[13px] text-ink-soft">
             {error ?? 'Could not analyse right now.'}
           </p>
@@ -111,11 +111,11 @@ function Analyse({
         className={[
           'flex w-full flex-col items-start gap-0.5 rounded-md border px-4 py-3 text-left transition',
           blocked
-            ? 'cursor-not-allowed border-dashed border-line-strong opacity-50'
-            : 'border-line-strong bg-surface-1 active:scale-[0.99]',
+            ? 'cursor-not-allowed border-line-strong opacity-50'
+            : 'border-line-strong active:scale-[0.99]',
         ].join(' ')}
       >
-        <span className="text-sm font-medium text-ink">✦ Analyse this period</span>
+        <span className="text-sm font-medium text-ink">Analyse this period</span>
         <span className="text-[13px] text-ink-muted">
           {rangeLabel(range)} · {dayWord(range)}
         </span>
@@ -133,12 +133,12 @@ function Analyse({
 
 function Loading() {
   return (
-    <div className="flex flex-col gap-3 rounded-md border border-line bg-surface-1 p-4" aria-busy="true">
+    <div className="flex flex-col gap-3" aria-busy="true">
       <p className="text-[13px] text-ink-muted">Reading your week…</p>
       <div className="flex breathe flex-col gap-2">
-        <div className="h-3 w-2/5 rounded-sm bg-surface-2" />
-        <div className="h-3 w-full rounded-sm bg-surface-2" />
-        <div className="h-3 w-4/5 rounded-sm bg-surface-2" />
+        <div className="h-3 w-2/5 rounded-sm bg-surface-1" />
+        <div className="h-3 w-full rounded-sm bg-surface-1" />
+        <div className="h-3 w-4/5 rounded-sm bg-surface-1" />
       </div>
     </div>
   );
@@ -166,7 +166,7 @@ function Result({
   if (!result) return null;
 
   return (
-    <div className="flex flex-col gap-4 rounded-md border border-line bg-surface-1 p-4">
+    <div className="flex flex-col gap-4">
       {result.note && <p className="text-sm text-ink-soft">{result.note}</p>}
 
       {result.observations.map((o, i) => (

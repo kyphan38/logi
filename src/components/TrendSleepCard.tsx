@@ -63,7 +63,7 @@ export default function TrendSleepCard({
     return (
       <Card title="Sleep" footnote="Dot = median, line = min-max.">
         <p className="py-8 text-center text-[13px] text-ink-muted">
-          No bedtimes logged in this period. Tap &quot;bedtime&quot; in Now tonight.
+          No bedtimes logged in this period. Tap &quot;bedtime&quot; on Today tonight.
         </p>
       </Card>
     );

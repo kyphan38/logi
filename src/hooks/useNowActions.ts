@@ -4,10 +4,9 @@
 
 import { useState } from 'react';
 
-import { type SheetTarget } from '@/components/RecordSheet';
 import { type StartWhen } from '@/components/StartWhenSheet';
+import type { PushToast } from '@/contexts/ToastContext';
 import { capWait } from '@/hooks/useActivities';
-import { useToasts } from '@/hooks/useToasts';
 import { bedtimeDate, logBedtime, useRecentBedtime } from '@/hooks/useBedtime';
 import { useRoutineChecks } from '@/hooks/useRoutine';
 import {
@@ -19,9 +18,8 @@ import {
 } from '@/lib/activities';
 import { clearBedtime } from '@/lib/bedtime-store';
 import { formatBedtime } from '@/lib/bedtime';
-import { clockTime, prettyDay } from '@/lib/datetime';
+import { clockTime, hm, prettyDay } from '@/lib/datetime';
 import { CATEGORY_LABEL, type Activity, type Category, type RoutineItem } from '@/types/logi';
-
 
 
 export function useNowActions({
@@ -29,7 +27,6 @@ export function useNowActions({
   active,
   push,
   routine,
-  setSheet,
   today,
   bedtimeLog,
   lastNight,
@@ -38,9 +35,8 @@ export function useNowActions({
 }: {
   uid: string | null;
   active: Activity[];
-  push: ReturnType<typeof useToasts>['push'];
+  push: PushToast;
   routine: ReturnType<typeof useRoutineChecks>;
-  setSheet: (s: SheetTarget | null) => void;
   today: string;
   bedtimeLog: ReturnType<typeof useRecentBedtime>['tonight'];
   lastNight: ReturnType<typeof useRecentBedtime>['lastNight'];
@@ -51,6 +47,8 @@ export function useNowActions({
   const [busy, setBusy] = useState(false);
   // A sub-minute record waiting for the user to confirm (4.6 Task 5).
   const [zeroStop, setZeroStop] = useState<{ id: string; at: number } | null>(null);
+  /** The session just stopped. Its Undo line stays on the page until the next start. */
+  const [stopped, setStopped] = useState<{ id: string; category: Category; text: string } | null>(null);
 
   /**
    * `when.startAt === null` is the everyday path: one tap, start now.
@@ -59,6 +57,7 @@ export function useNowActions({
   async function handleStart(category: Category, when: StartWhen, item?: RoutineItem, label?: string | null) {
     if (!uid || busy) return;
     setBusy(true);
+    setStopped(null);
     try {
       // Offline: the cache already has the write, do not make the button wait for a server ack.
       const started = startActivity(uid, {
@@ -140,12 +139,6 @@ export function useNowActions({
     }
   }
 
-  /** Long-press a running button = "I started at the wrong time" → open the edit sheet. */
-  function editRunning(category: Category) {
-    const a = active.find((x) => x.category === category);
-    if (a) setSheet({ mode: 'edit', activity: a });
-  }
-
   /** Cancel a scheduled session: hard-delete the record, with Undo since a mistap loses the plan. */
   async function handleCancelScheduled(a: Activity) {
     if (!uid || busy) return;
@@ -189,12 +182,37 @@ export function useNowActions({
     if (!uid) return;
     setZeroStop(null);
     setBusy(true);
+    const a = active.find((x) => x.id === id);
     try {
       await capWait(stopActivity(uid, id, at), (e) =>
         push(`Sync failed. ${(e as Error).message}`),
       );
+      if (a) {
+        const text = `${CATEGORY_LABEL[a.category]} ${hm(at - a.startAt)} saved`;
+        setStopped({ id, category: a.category, text });
+      }
     } catch (e) {
       push(`Could not stop. ${(e as Error).message}`);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  /** The stopped session goes on running, as if Stop was never tapped. */
+  async function undoStop() {
+    if (!uid || busy || !stopped) return;
+    if (active.some((a) => a.category === stopped.category)) {
+      push(`${CATEGORY_LABEL[stopped.category]} is already running.`);
+      return;
+    }
+    setBusy(true);
+    try {
+      await capWait(updateActivity(uid, stopped.id, { endAt: null }), (e) =>
+        push(`Sync failed. ${(e as Error).message}`),
+      );
+      setStopped(null);
+    } catch (e) {
+      push(`Could not undo. ${(e as Error).message}`);
     } finally {
       setBusy(false);
     }
@@ -272,29 +290,20 @@ export function useNowActions({
     }
   }
 
-  function focusRunning(category: Category) {
-    // Tapping a running category again: no duplicate. Scroll to its card and say
-    // why, otherwise the tap looks swallowed when the card is already on screen.
-    document
-      .getElementById(`session-${category}`)
-      ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    push(`${CATEGORY_LABEL[category]} is already running.`);
-  }
-
   return {
     busy,
     zeroStop,
+    stopped,
+    undoStop,
     handleStart,
     handleStartRoutine,
     handleRoutineDone,
     handleRoutineMore,
-    editRunning,
     handleCancelScheduled,
     handleStop,
     commitStop,
     discardStop,
     handleBedtime,
     handleClearBedtime,
-    focusRunning,
   };
 }

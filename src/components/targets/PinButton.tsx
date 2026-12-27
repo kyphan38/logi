@@ -23,8 +23,8 @@ export default function PinButton({
       aria-pressed={pinned}
       aria-label={pinned ? `Unpin ${label}` : `Pin ${label}`}
       className={[
-        'shrink-0 rounded p-1 transition',
-        pinned ? 'text-ink' : 'text-line-strong',
+        'flex h-11 w-8 shrink-0 items-center justify-center transition',
+        pinned ? 'text-ink' : 'text-ink-soft opacity-60',
         off ? 'cursor-not-allowed opacity-40' : 'active:scale-90',
       ].join(' ')}
     >

@@ -35,6 +35,29 @@ export function clockTime(ts: number): string {
   return new Date(ts).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 }
 
+/** ms → "8h" / "2h 38m" / "50m". Like formatDuration, without a dangling "0m". */
+export function hm(ms: number): string {
+  const total = Math.max(0, Math.round(ms / 60_000));
+  const h = Math.floor(total / 60);
+  const m = total % 60;
+  if (h === 0) return `${m}m`;
+  return m === 0 ? `${h}h` : `${h}h ${m}m`;
+}
+
+/** seconds → "2:41:07". */
+export function hms(totalSec: number): string {
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${Math.floor(totalSec / 3600)}:${p(Math.floor((totalSec % 3600) / 60))}:${p(totalSec % 60)}`;
+}
+
+/** "2026-12-27" → "Sun 27 Dec". Parsed by hand to avoid timezone shifts. */
+export function dayMonth(date: string): string {
+  const [y, m, d] = date.split('-').map(Number);
+  const day = new Date(y, m - 1, d);
+  const word = (o: Intl.DateTimeFormatOptions) => day.toLocaleDateString('en-US', o);
+  return `${word({ weekday: 'short' })} ${d} ${word({ month: 'short' })}`;
+}
+
 /** ts → "Aug 25" - for the day-change toast. */
 export function shortDate(ts: number): string {
   return new Date(ts).toLocaleDateString([], { month: 'short', day: 'numeric' });

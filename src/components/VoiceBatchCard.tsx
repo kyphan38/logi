@@ -8,6 +8,7 @@
 
 import { useState } from 'react';
 
+import { PANEL_BUTTON } from '@/lib/ui';
 import { describeEntry, type BatchItem } from '@/lib/voice-batch';
 
 export default function VoiceBatchCard({
@@ -28,11 +29,11 @@ export default function VoiceBatchCard({
 
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-base font-medium">Log these?</p>
+      <h2 className="text-xl font-medium text-ink">Log these?</h2>
       <ul className="flex flex-col gap-1.5">
         {items.map((item, i) => (
           <li key={i}>
-            <label className={`flex items-center gap-3 text-[15px] ${item.ready ? '' : 'text-ink-muted'}`}>
+            <label className={`flex items-center min-h-11 gap-3 text-[15px] ${item.ready ? '' : 'text-ink-muted'}`}>
               <input
                 type="checkbox"
                 checked={picked[i] && item.ready}
@@ -51,17 +52,17 @@ export default function VoiceBatchCard({
           </li>
         ))}
       </ul>
-      <div className="flex gap-3">
+      <div className="grid grid-cols-2 gap-2">
+        <button type="button" onClick={onCancel} disabled={busy} className={`${PANEL_BUTTON} border-line-strong`}>
+          Cancel
+        </button>
         <button
           type="button"
           disabled={busy || chosen.length === 0}
           onClick={() => onSave(chosen)}
-          className="min-h-11 flex-1 rounded-md bg-ink px-4 text-base font-medium text-surface-0 disabled:opacity-40"
+          className={`${PANEL_BUTTON} border-ink font-medium`}
         >
-          {busy ? 'Saving…' : chosen.length === items.length ? 'Save all' : `Save ${chosen.length}`}
-        </button>
-        <button type="button" onClick={onCancel} className="min-h-11 px-4 text-base text-ink-muted">
-          Cancel
+          {busy ? 'Saving' : chosen.length === items.length ? 'Add all' : `Add ${chosen.length}`}
         </button>
       </div>
     </div>

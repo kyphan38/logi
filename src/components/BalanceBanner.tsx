@@ -27,7 +27,7 @@ export default function BalanceBanner({ line }: { line: BannerLine | null }) {
       href="/targets"
       className={[
         // A left rule, not a box: ink when it is a warning (over, conflict).
-        'flex items-center justify-between gap-3 border-l-2 py-1 pl-3 text-sm transition active:scale-[0.99]',
+        'flex items-center justify-between gap-3 border-l-2 min-h-11 pl-3 text-[15px] transition active:scale-[0.99]',
         TONE[line.kind],
       ].join(' ')}
     >

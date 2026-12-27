@@ -27,7 +27,7 @@ export const SLEEP_RETIRED_MESSAGE = 'Sleep is no longer tracked.';
 
 /** The model gave up on a BEDTIME sentence: do not open the activity sheet (saving
  *  there makes a wrong session), just point to the bedtime button on Now. */
-export const BEDTIME_FALLBACK_MESSAGE = 'Tap the bedtime button in Now to log it.';
+export const BEDTIME_FALLBACK_MESSAGE = 'Tap the bedtime button on Today to log it.';
 
 /** "bedtime", "went to bed", "going to bed" - a bedtime mark, DIFFERENT from
  *  "slept", "nap", "woke up" (those are still retired). */

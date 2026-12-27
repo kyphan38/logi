@@ -6,8 +6,7 @@
 // A second round makes people stop using voice, so there is none.
 // ============================================================
 
-const BTN =
-  'min-h-11 rounded-md border border-line-strong px-4 text-sm font-medium transition active:scale-[0.98] disabled:opacity-50';
+import { PANEL_BUTTON } from '@/lib/ui';
 
 export default function ClarifyCard({
   question,
@@ -28,38 +27,27 @@ export default function ClarifyCard({
   onCancel: () => void;
 }) {
   return (
-    <div
-      className="rounded-lg border border-line bg-surface-2 p-4"
-      role="group"
-      aria-label="Clarify voice entry"
-    >
-      <h2 className="text-base font-semibold tracking-tight">{question}</h2>
+    <div className="flex flex-col gap-3" role="group" aria-label="Clarify voice entry">
+      {transcript ? <p className="text-sm text-ink-soft">You said: &quot;{transcript}&quot;</p> : null}
+      <h2 className="text-xl font-medium text-ink">{question}</h2>
 
-      {transcript ? (
-        <p className="mt-1 text-sm italic text-ink-muted">“{transcript}”</p>
-      ) : null}
-
-      <div className="mt-3 flex flex-wrap gap-2">
+      <div className="grid grid-cols-2 gap-2">
         {options.map((o) => (
           <button
             key={o}
             type="button"
             disabled={busy}
             onClick={() => onPick(o)}
-            className={`${BTN} bg-ink text-surface-0`}
+            className={`${PANEL_BUTTON} border-ink font-medium`}
           >
             {o}
           </button>
         ))}
-
-        <button type="button" disabled={busy} onClick={onManual} className={BTN}>
+        <button type="button" disabled={busy} onClick={onManual} className={`${PANEL_BUTTON} border-line-strong`}>
           Type it
         </button>
-      </div>
-
-      <div className="mt-4">
-        <button type="button" disabled={busy} onClick={onCancel} className={`${BTN} w-full`}>
-          {busy ? 'Working…' : 'Cancel'}
+        <button type="button" disabled={busy} onClick={onCancel} className={`${PANEL_BUTTON} border-line-strong`}>
+          {busy ? 'Working' : 'Cancel'}
         </button>
       </div>
     </div>

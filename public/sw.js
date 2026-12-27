@@ -2,13 +2,17 @@
 // _shared/modules/pwa). Change `version` when caching rules change.
 
 self.SW = {
-  "version": "logi-v3",
+  "version": "logi-v4",
   "pages": [
     "/now",
     "/history",
     "/analytics",
+    "/analytics/trend",
+    "/analytics/year",
+    "/plan",
     "/targets",
     "/day",
+    "/routine",
     "/reminders",
     "/settings",
     "/settings/restore",

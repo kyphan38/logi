@@ -13,11 +13,11 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
     if (!loading && !user) router.replace('/login');
   }, [loading, user, router]);
 
-  // Draw the app shell even before auth finishes. AppShell and BottomNav need no
-  // user: BottomNav only reads the pathname, OfflineBanner only navigator.onLine.
+  // Draw the app shell even before auth finishes: without a uid it is only the
+  // page frame and the tabs, Speak joins once somebody is signed in.
   // With last session's uid the page renders at once from the Firestore cache;
   // the skeleton only shows on a first sign-in on this device.
-  return <AppShell>{uid ? children : <Skeleton />}</AppShell>;
+  return <AppShell uid={uid ?? null}>{uid ? children : <Skeleton />}</AppShell>;
 }
 
 function Skeleton() {

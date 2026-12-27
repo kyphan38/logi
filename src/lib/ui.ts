@@ -29,3 +29,17 @@ export function btn(kind: ButtonKind = 'primary', size: ButtonSize = 'md'): stri
 
 /** Section label: the nav's mono uppercase type, so headings and tabs read as one family. */
 export const LABEL = 'font-mono text-[11px] font-normal uppercase tracking-[0.12em] text-ink-muted';
+
+/** A heading inside a page: "Start", "Day", "Routine". */
+export const HEADING = 'text-[15px] font-medium text-ink';
+
+/** The one big number of a page view, 40px. */
+export const FIGURE = 'text-[40px] font-semibold leading-none tracking-[-0.03em] tabular-nums text-ink';
+
+/** The two buttons under a voice card: quiet on the left, the answer on the right. */
+export const PANEL_BUTTON =
+  'inline-flex h-12 min-w-0 items-center justify-center rounded-md border px-3 text-[15px] text-ink transition active:scale-[0.98] disabled:opacity-40';
+
+/** Outlined button as tall as a list row. */
+export const ROW_BUTTON =
+  'inline-flex h-11 shrink-0 items-center justify-center rounded-md border border-line-strong px-3.5 text-[15px] text-ink transition active:scale-[0.97] disabled:opacity-40';

@@ -159,7 +159,7 @@ export default function SettingsPage() {
       <section className="flex flex-col gap-2 rounded-md border border-line-strong bg-surface-1 p-4">
         <h2 className="text-sm font-medium text-ink">Your data</h2>
         <p className="text-[13px] text-ink-muted">
-          Export is on Analytics. Pick “All time” for a full backup.
+          Export is on History, under Week. Pick &ldquo;All time&rdquo; for a full backup.
         </p>
         <Link href="/settings/restore" className="text-[13px] text-ink-soft hover:text-ink active:text-ink after:ml-1 after:content-['›']">
           Restore from a backup file

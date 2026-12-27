@@ -20,13 +20,13 @@ export default function NextEventBanner() {
     <Link
       href="/reminders"
       className={[
-        'flex items-center justify-between gap-3 border-l-2 py-1 pl-3 text-sm text-ink transition active:scale-[0.99]',
+        'flex items-center justify-between gap-3 border-l-2 min-h-11 pl-3 text-[15px] text-ink transition active:scale-[0.99]',
         days <= 1 ? 'border-ink font-medium' : 'border-line-strong',
       ].join(' ')}
     >
       <span className="min-w-0 truncate">
         {next.title}
-        <span className="text-ink-muted"> · {countdownText(days)}</span>
+        <span className="text-ink-soft"> · {countdownText(days)}</span>
       </span>
       <span aria-hidden="true" className="shrink-0 opacity-60">
         ›

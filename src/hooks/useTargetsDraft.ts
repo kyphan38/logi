@@ -5,9 +5,9 @@ import { useCallback, useMemo, useState } from 'react';
 import { useLocalDraft } from '@/hooks/useLocalDraft';
 import { useTick } from '@/hooks/useTick';
 import { MAX_PINNED, rebalance, validateTargets } from '@/lib/balance';
-import { reapplyDebt, roundToBudget, type Weekly } from '@/lib/rollover';
+import { roundToBudget, type Weekly } from '@/lib/rollover';
 import { TargetError, resetBaseline, setCustomTargets, setPreset } from '@/lib/targets';
-import { ADJUSTABLE, msg, type ModeId } from '@/lib/targets-view';
+import { ADJUSTABLE, isCustom, msg, type ModeId } from '@/lib/targets-view';
 import { isWeekClosed } from '@/lib/week';
 import { PRESETS, type Category, type PresetId, type WeekTarget } from '@/types/logi';
 
@@ -56,14 +56,7 @@ export function useTargetsDraft({
   );
   const dirty = draft !== null && saved !== null && ADJUSTABLE.some((c) => draft[c] !== saved[c]);
 
-  // Saved numbers DIFFER from the preset in the doc → this week is really Custom.
-  // Without this the screen keeps saying "Recovery" after you dragged 20h away,
-  // and the mode becomes a lying label.
-  const savedIsCustom = useMemo(() => {
-    if (!saved || !target) return false;
-    const base = reapplyDebt(PRESETS[target.preset].weekly, target.debtApplied ?? {});
-    return ADJUSTABLE.some((c) => Math.abs(saved[c] - base[c]) > 0.05);
-  }, [saved, target]);
+  const savedIsCustom = useMemo(() => (target ? isCustom(target) : false), [target]);
 
   const mode: ModeId =
     dirty || customPicked || savedIsCustom ? 'custom' : (target?.preset ?? 'normal');

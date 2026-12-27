@@ -1,15 +1,17 @@
 'use client';
 
 import { useTick } from '@/hooks/useTick';
-import { clockTime, countdown } from '@/lib/datetime';
+import { toClockInput } from '@/lib/clock';
+import { countdown } from '@/lib/datetime';
+import { ROW_BUTTON } from '@/lib/ui';
 import { CATEGORY_COLOR, CATEGORY_LABEL, type Activity } from '@/types/logi';
 
 /**
- * A scheduled session that has not started (Task 6). Sits above the running
- * sessions on the Now screen.
+ * A scheduled session that has not started (Task 6). A row under the
+ * running sessions on Today.
  *
  * If the time arrives before `promoteScheduled()` finishes writing, it shows
- * "starting…" - the card disappears once the record turns `active`.
+ * "starting" - the row disappears once the record turns `active`.
  */
 export default function ScheduledCard({
   activity,
@@ -28,20 +30,16 @@ export default function ScheduledCard({
   const color = CATEGORY_COLOR[activity.category];
 
   return (
-    <div
-      className="flex items-center gap-3 border-l-4 border-dashed py-2 pl-4"
-      style={{ borderLeftColor: color }}
-    >
-      <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-2">
-          <span
-            className="h-2.5 w-2.5 shrink-0 rounded-full border-2"
-            style={{ borderColor: color }}
-            aria-hidden="true"
-          />
-          <span className="text-sm font-semibold uppercase tracking-wide text-ink-muted">
-            {CATEGORY_LABEL[activity.category]}
-          </span>
+    <div className="flex items-center gap-2 border-t border-line pt-2">
+      <span
+        aria-hidden="true"
+        className="h-2.5 w-2.5 shrink-0 rounded-[3px] border border-dashed"
+        style={{ borderColor: color }}
+      />
+      <div className="min-w-0 flex-1 text-[15px]">
+        <p className="flex items-center gap-2">
+          <span className="shrink-0">{CATEGORY_LABEL[activity.category]}</span>
+          <span className="min-w-0 truncate text-ink-soft">{activity.label}</span>
           {pending ? (
             <span
               title="Waiting to sync"
@@ -50,29 +48,12 @@ export default function ScheduledCard({
               className="h-1.5 w-1.5 shrink-0 rounded-full bg-ink-muted"
             />
           ) : null}
-        </div>
-
-        {activity.label ? (
-          <p className="mt-0.5 truncate text-sm text-ink-muted">
-            {activity.label}
-          </p>
-        ) : null}
-
-        <p className="mt-0.5 text-xs text-ink-muted">
-          Starts at {clockTime(activity.startAt)}
         </p>
-
-        <p className="mt-1 text-xl font-semibold tabular-nums tracking-tight">
-          {left > 0 ? `starts in ${countdown(left)}` : 'starting…'}
+        <p className="text-sm tabular-nums text-ink-soft">
+          At {toClockInput(activity.startAt)} · {left > 0 ? `in ${countdown(left)}` : 'starting'}
         </p>
       </div>
-
-      <button
-        type="button"
-        onClick={onCancel}
-        disabled={busy}
-        className="min-h-11 min-w-11 shrink-0 rounded-lg border border-line-strong px-4 text-sm font-medium transition active:scale-[0.97] disabled:opacity-50"
-      >
+      <button type="button" onClick={onCancel} disabled={busy} className={ROW_BUTTON}>
         Cancel
       </button>
     </div>

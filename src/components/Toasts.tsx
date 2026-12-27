@@ -44,8 +44,8 @@ export default function Toasts({
 
   return (
     <div
-      // Sits a bit above the bottom nav so it does not cover the mic button on Now.
-      className="pointer-events-none fixed inset-x-0 bottom-[calc(9rem+env(safe-area-inset-bottom))] z-50 flex flex-col items-center gap-2 px-4 md:bottom-6"
+      // Right above whatever is at the bottom: the bar, or the voice panel on it.
+      className="pointer-events-none absolute inset-x-0 bottom-full z-50 mb-3 flex flex-col items-center gap-2 px-4"
       role="status"
       aria-live="polite"
     >
@@ -72,7 +72,7 @@ export default function Toasts({
                   setActed((s) => new Set(s).add(t.id));
                   onDismiss(t.id);
                 }}
-                className="min-h-11 shrink-0 px-2 font-semibold text-surface-0 active:scale-[0.97]"
+                className="min-h-11 shrink-0 px-2 font-medium text-surface-0 active:scale-[0.97]"
               >
                 {t.action.label}
               </button>

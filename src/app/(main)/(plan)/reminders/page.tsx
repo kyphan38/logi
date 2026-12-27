@@ -14,9 +14,10 @@ import { useCallback, useState } from 'react';
 
 import EventRow from '@/components/EventRow';
 import EventSheet from '@/components/EventSheet';
-import Toasts from '@/components/Toasts';
+import { LoadRows } from '@/components/LoadState';
+import SubPage from '@/components/SubPage';
 import { useAuth } from '@/contexts/AuthContext';
-import { useToasts } from '@/hooks/useToasts';
+import { usePush } from '@/contexts/ToastContext';
 import { useEvents } from '@/hooks/useEvents';
 import { logicalDate } from '@/lib/balance';
 import {
@@ -29,7 +30,7 @@ import {
   type EventInput,
 } from '@/lib/event-store';
 import { MAX_EVENTS, MILESTONES, type EventItem } from '@/types/logi';
-import { btn } from '@/lib/ui';
+import { PANEL_BUTTON } from '@/lib/ui';
 
 /** null = closed, 'new' = adding, EventItem = editing that one. */
 type Sheet = null | 'new' | EventItem;
@@ -37,7 +38,7 @@ type Sheet = null | 'new' | EventItem;
 export default function RemindersPage() {
   const { uid } = useAuth();
   const { events, upcoming, past, now, loading, error } = useEvents();
-  const { toasts, push, dismiss } = useToasts();
+  const push = usePush();
 
   const [sheet, setSheet] = useState<Sheet>(null);
   const [busy, setBusy] = useState(false);
@@ -54,11 +55,11 @@ export default function RemindersPage() {
       try {
         if (editing) {
           await updateEvent(uid, editing, input);
-          push('Event updated.');
+          push('Date updated.');
         } else {
           const id = await createEvent(uid, input, events);
           // Undo is a hard delete: the doc was just created, no reminder mark has touched it.
-          push('Event added.', {
+          push('Date added.', {
             label: 'Undo',
             run: () => void hardDeleteEvent(uid, id).catch(() => {}),
           });
@@ -80,7 +81,7 @@ export default function RemindersPage() {
     try {
       await archiveEvent(uid, target.id);
       setSheet(null);
-      push(`Removed “${target.title}”.`, {
+      push(`Removed "${target.title}".`, {
         label: 'Undo',
         run: () => void restoreEvent(uid, target.id).catch(() => {}),
       });
@@ -92,34 +93,20 @@ export default function RemindersPage() {
   }, [uid, sheet, push]);
 
   return (
-    <div className="flex flex-1 flex-col gap-4">
-      {/* No title: the Dates switch in the top bar already names the page. */}
-      <p className="flex min-h-11 items-center text-sm tabular-nums text-ink-muted">{upcoming.length} upcoming</p>
-
-      <button
-        type="button"
-        onClick={() => setSheet('new')}
-        disabled={full}
-        className={`${btn('primary')} w-full`}
-      >
-        {full ? `${MAX_EVENTS} events max` : '+ Add event'}
-      </button>
-
-      {error && (
-        <p className="rounded-md border border-line-strong px-3 py-2 text-[13px] font-medium text-ink">
-          {error}
-        </p>
-      )}
+    <SubPage title="Dates">
+      {error ? <p className="text-[15px]">{error}</p> : null}
 
       {loading ? (
-        <div className="flex flex-col gap-2" aria-busy="true" aria-label="Loading">
-          <div className="h-16 breathe rounded-md bg-sunk" />
-          <div className="h-16 breathe rounded-md bg-surface-1" />
-        </div>
+        <LoadRows rows={3} />
       ) : upcoming.length === 0 ? (
-        <Empty />
+        <div className="flex flex-col gap-1 border-t border-line pt-4 text-[15px]">
+          <p>Nothing coming up.</p>
+          <p className="text-ink-soft">
+            Reminds you {MILESTONES.filter((m) => m > 0).join(', ')} days before and on the day.
+          </p>
+        </div>
       ) : (
-        <ul className="flex flex-col gap-2">
+        <ul>
           {upcoming.map((e) => (
             <li key={e.id}>
               <EventRow event={e} now={now} onEdit={() => setSheet(e)} />
@@ -128,29 +115,38 @@ export default function RemindersPage() {
         </ul>
       )}
 
-      {past.length > 0 && (
+      <button
+        type="button"
+        onClick={() => setSheet('new')}
+        disabled={full}
+        className={`${PANEL_BUTTON} shrink-0 border-line-strong`}
+      >
+        {full ? `${MAX_EVENTS} dates max` : 'Add date'}
+      </button>
+
+      {past.length > 0 ? (
         <div>
           <button
             type="button"
             onClick={() => setShowPast((v) => !v)}
             aria-expanded={showPast}
-            className="min-h-11 text-[13px] text-ink-muted"
+            className="min-h-11 text-sm text-ink-soft hover:text-ink active:text-ink"
           >
             {showPast ? 'Hide' : 'Show'} past ({past.length})
           </button>
-          {showPast && (
-            <ul className="mt-2 flex flex-col gap-2">
+          {showPast ? (
+            <ul>
               {past.map((e) => (
                 <li key={e.id}>
                   <EventRow event={e} now={now} onEdit={() => setSheet(e)} />
                 </li>
               ))}
             </ul>
-          )}
+          ) : null}
         </div>
-      )}
+      ) : null}
 
-      {sheet !== null && (
+      {sheet !== null ? (
         <EventSheet
           event={sheet === 'new' ? null : sheet}
           today={today}
@@ -160,21 +156,7 @@ export default function RemindersPage() {
           onSave={(input) => void save(input)}
           onArchive={() => void remove()}
         />
-      )}
-
-      <Toasts toasts={toasts} onDismiss={dismiss} />
-    </div>
-  );
-}
-
-function Empty() {
-  return (
-    <div className="rounded-md border border-dashed border-line-strong p-6 text-center">
-      <p className="text-sm text-ink-soft">Nothing coming up.</p>
-      <p className="mt-2 text-[13px] leading-relaxed text-ink-muted">
-        Notifies {MILESTONES.filter((m) => m > 0).join(', ')} days before and on
-        the day.
-      </p>
-    </div>
+      ) : null}
+    </SubPage>
   );
 }

@@ -3,13 +3,12 @@
 import { useState } from 'react';
 
 import { GroupSheet, ItemSheet, type ItemDraft } from '@/components/RoutineSheet';
-import Toasts from '@/components/Toasts';
+import { LoadRows } from '@/components/LoadState';
 import { useAuth } from '@/contexts/AuthContext';
-import { useToasts } from '@/hooks/useToasts';
+import { usePush } from '@/contexts/ToastContext';
 import { useRoutines } from '@/hooks/useRoutine';
 import { logicalWeekday } from '@/lib/balance';
 import {
-  DOW_LETTER,
   DOW_SHORT,
   GRID_DOWS,
   daysLabel,
@@ -28,10 +27,10 @@ import {
   swapGroups,
 } from '@/lib/routine-store';
 import { CATEGORY_LABEL, type RoutineGroup, type RoutineItem } from '@/types/logi';
-import { btn, LABEL } from '@/lib/ui';
+import { HEADING, PANEL_BUTTON } from '@/lib/ui';
 
 // ---------------------------------------------------------------------------
-// logi - Editing the Routine in the Targets tab (Stage 10)
+// logi - Editing the Routine (Plan > Routine)
 //
 // A template repeating every week, no week navigation: edits here apply from
 // now on. Pick a weekday in the chip row to see and add that day's items;
@@ -59,16 +58,43 @@ function Chevron({ up }: { up: boolean }) {
 }
 
 const ICON_BTN =
-  'flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-ink-muted transition active:scale-95 disabled:opacity-30';
+  'flex h-11 w-10 shrink-0 items-center justify-center text-ink-soft transition active:scale-95 disabled:opacity-30';
+
+function Arrows({
+  name,
+  first,
+  last,
+  busy,
+  onMove,
+}: {
+  name: string;
+  first: boolean;
+  last: boolean;
+  busy: boolean;
+  onMove: (dir: -1 | 1) => void;
+}) {
+  return (
+    <>
+      <button type="button" className={ICON_BTN} disabled={busy || first} onClick={() => onMove(-1)} aria-label={`Move ${name} up`}>
+        <Chevron up />
+      </button>
+      <button type="button" className={ICON_BTN} disabled={busy || last} onClick={() => onMove(1)} aria-label={`Move ${name} down`}>
+        <Chevron up={false} />
+      </button>
+    </>
+  );
+}
 
 export default function RoutineSection() {
   const { uid } = useAuth();
   const { groups, loading } = useRoutines();
-  const { toasts, push, dismiss } = useToasts();
+  const push = usePush();
 
   /** `null` = show all. Default is today's weekday (logical day, 04:00 cut). */
   const [todayDow] = useState(() => logicalWeekday(Date.now()));
   const [dow, setDow] = useState<number | null>(todayDow);
+  /** Shows the up and down arrows. */
+  const [moving, setMoving] = useState(false);
   const [busy, setBusy] = useState(false);
   const [groupSheet, setGroupSheet] = useState<{ group: RoutineGroup | null } | null>(null);
   const [itemSheet, setItemSheet] = useState<ItemTarget | null>(null);
@@ -103,7 +129,7 @@ export default function RoutineSection() {
     const ok = await run(() => archiveGroup(uid, g.id), 'Could not remove group.');
     if (!ok) return;
     setGroupSheet(null);
-    push(`Removed “${g.title}”.`, {
+    push(`Removed "${g.title}".`, {
       label: 'Undo',
       run: () => {
         void restoreGroup(uid, g.id).catch((e) => push(`Could not undo. ${(e as Error).message}`));
@@ -129,7 +155,7 @@ export default function RoutineSection() {
     );
     if (!ok) return;
     setItemSheet(null);
-    push(`Removed “${item.text}”.`, {
+    push(`Removed "${item.text}".`, {
       label: 'Undo',
       run: () => {
         void saveItems(uid, group.id, before).catch((e) =>
@@ -153,151 +179,137 @@ export default function RoutineSection() {
     void run(() => swapGroups(uid, a, b), 'Could not move group.');
   }
 
-  return (
-    <section aria-label="Routine" className="mb-6">
-      <div className="mb-2 flex items-baseline justify-between gap-2">
-        <h2 className={LABEL}>Routine</h2>
-        <span className="text-xs text-ink-muted">Repeats every week</span>
-      </div>
+  const hasItems = groups.some((g) => g.items.length > 0) || groups.length > 1;
 
-      {/* Weekday chip row. "All" shows items not on the day being viewed too. */}
-      <div className="mb-3 grid grid-cols-8 gap-1" role="tablist" aria-label="Day">
+  return (
+    <section aria-label="Routine" className="flex flex-col gap-6">
+      {/* One day, or "All" with the weekdays of each item. */}
+      <div className="grid grid-cols-8 gap-1" role="group" aria-label="Day">
         {[null, ...GRID_DOWS].map((d) => {
           const on = d === dow;
           return (
             <button
               key={d ?? 'all'}
               type="button"
-              role="tab"
-              aria-selected={on}
+              aria-pressed={on}
               aria-label={d === null ? 'All days' : DOW_SHORT[d]}
               onClick={() => setDow(d)}
-              className={[
-                'min-h-9 rounded-md border text-xs font-medium transition',
-                on
-                  ? 'border-ink bg-ink text-surface-0'
-                  : 'border-line text-ink-soft',
-              ].join(' ')}
+              className={`min-h-11 rounded-md text-xs transition active:scale-[0.97] ${
+                on ? 'bg-ink font-medium text-surface-0' : 'text-ink'
+              }`}
             >
-              {d === null ? 'All' : DOW_LETTER[d]}
+              {d === null ? 'All' : DOW_SHORT[d]}
             </button>
           );
         })}
       </div>
 
       {loading ? (
-        <p className="py-6 text-center text-sm text-ink-muted">Loading…</p>
+        <LoadRows />
       ) : (
-        <div className="flex flex-col gap-3">
+        <>
           {groups.length === 0 ? (
-            <p className="rounded-md border border-dashed border-line-strong px-4 py-5 text-center text-sm text-ink-muted">
-              No routine yet. Add a group like “Exercise” or “Learn IT”.
-            </p>
+            <p className="text-[15px] text-ink-soft">No groups yet. Try &quot;Morning&quot; or &quot;Evening&quot;.</p>
           ) : null}
 
           {groups.map((group, gi) => {
             const items = dow === null ? group.items : itemsForDay(group, dow);
             return (
-              <div key={group.id} className="rounded-md border border-line bg-surface-1">
-                <div className="flex items-center gap-1 border-b border-line py-1 pl-3 pr-1">
-                  <button
-                    type="button"
-                    onClick={() => setGroupSheet({ group })}
-                    disabled={busy}
-                    className="min-h-9 min-w-0 flex-1 truncate text-left text-sm font-semibold text-ink"
-                  >
-                    {group.title}
-                  </button>
-                  <button
-                    type="button"
-                    className={ICON_BTN}
-                    disabled={busy || gi === 0}
-                    onClick={() => onMoveGroup(gi, -1)}
-                    aria-label={`Move ${group.title} up`}
-                  >
-                    <Chevron up />
-                  </button>
-                  <button
-                    type="button"
-                    className={ICON_BTN}
-                    disabled={busy || gi === groups.length - 1}
-                    onClick={() => onMoveGroup(gi, 1)}
-                    aria-label={`Move ${group.title} down`}
-                  >
-                    <Chevron up={false} />
-                  </button>
+              <div key={group.id}>
+                <div className="flex items-center">
+                  <h2 className="min-w-0 flex-1">
+                    <button
+                      type="button"
+                      onClick={() => setGroupSheet({ group })}
+                      disabled={busy}
+                      aria-label={`Edit group ${group.title}`}
+                      className={`${HEADING} flex min-h-11 w-full items-center text-left`}
+                    >
+                      <span className="truncate">{group.title}</span>
+                    </button>
+                  </h2>
+                  {moving ? (
+                    <Arrows
+                      name={group.title}
+                      first={gi === 0}
+                      last={gi === groups.length - 1}
+                      busy={busy}
+                      onMove={(dir) => onMoveGroup(gi, dir)}
+                    />
+                  ) : null}
                 </div>
 
                 <ul>
                   {items.length === 0 ? (
-                    <li className="px-3 py-2.5 text-[13px] text-ink-muted">
+                    <li className="flex min-h-12 items-center border-t border-line text-ink-soft">
                       {dow === null ? 'No items yet.' : `Nothing on ${DOW_SHORT[dow]}.`}
                     </li>
                   ) : null}
                   {items.map((item, ii) => (
-                    <li key={item.id} className="flex items-center gap-1 border-b border-line pr-1">
+                    <li key={item.id} className="flex items-center border-t border-line">
                       <button
                         type="button"
                         disabled={busy}
                         onClick={() => setItemSheet({ group, item })}
-                        className="flex min-h-11 min-w-0 flex-1 flex-col justify-center px-3 text-left"
+                        className="flex min-h-12 min-w-0 flex-1 items-center justify-between gap-3 py-1 text-left"
                       >
-                        <span className="truncate text-sm text-ink">{item.text}</span>
-                        {dow === null || item.minutes || item.category ? (
-                          <span className="truncate text-xs text-ink-muted">
-                            {[
-                              dow === null ? daysLabel(item.days) : null,
-                              item.minutes ? minutesLabel(item.minutes) : null,
-                              item.category ? CATEGORY_LABEL[item.category] : null,
-                            ]
-                              .filter(Boolean)
-                              .join(' · ')}
-                          </span>
-                        ) : null}
+                        <span className="min-w-0 [overflow-wrap:anywhere]">{item.text}</span>
+                        <span className="shrink-0 text-right text-sm tabular-nums text-ink-soft">
+                          {[
+                            dow === null ? daysLabel(item.days) : null,
+                            item.category ? CATEGORY_LABEL[item.category] : null,
+                            item.minutes ? minutesLabel(item.minutes) : null,
+                          ]
+                            .filter(Boolean)
+                            .join(' · ')}
+                        </span>
                       </button>
-                      <button
-                        type="button"
-                        className={ICON_BTN}
-                        disabled={busy || ii === 0}
-                        onClick={() => onMoveItem(group, item.id, -1)}
-                        aria-label={`Move ${item.text} up`}
-                      >
-                        <Chevron up />
-                      </button>
-                      <button
-                        type="button"
-                        className={ICON_BTN}
-                        disabled={busy || ii === items.length - 1}
-                        onClick={() => onMoveItem(group, item.id, 1)}
-                        aria-label={`Move ${item.text} down`}
-                      >
-                        <Chevron up={false} />
-                      </button>
+                      {moving ? (
+                        <Arrows
+                          name={item.text}
+                          first={ii === 0}
+                          last={ii === items.length - 1}
+                          busy={busy}
+                          onMove={(dir) => onMoveItem(group, item.id, dir)}
+                        />
+                      ) : null}
                     </li>
                   ))}
                 </ul>
-
                 <button
                   type="button"
                   disabled={busy}
                   onClick={() => setItemSheet({ group, item: null })}
-                  className="min-h-11 w-full px-3 text-left text-sm text-ink-soft disabled:opacity-40"
+                  aria-label={`Add item to ${group.title}`}
+                  className={`${PANEL_BUTTON} mt-2 w-full border-line-strong`}
                 >
-                  + Add item
+                  Add item
                 </button>
               </div>
             );
           })}
 
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => setGroupSheet({ group: null })}
-            className={btn('secondary')}
-          >
-            Add group
-          </button>
-        </div>
+          <div className="flex items-center justify-between gap-3">
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => setGroupSheet({ group: null })}
+              className="min-h-11 text-ink-soft hover:text-ink active:text-ink disabled:opacity-40"
+            >
+              Add group
+            </button>
+            {hasItems ? (
+              <button
+                type="button"
+                aria-pressed={moving}
+                onClick={() => setMoving((v) => !v)}
+                className="min-h-11 text-ink-soft hover:text-ink active:text-ink"
+              >
+                {moving ? 'Done' : 'Change order'}
+              </button>
+            ) : null}
+          </div>
+        </>
       )}
 
       {groupSheet ? (
@@ -321,8 +333,6 @@ export default function RoutineSection() {
           onRemove={() => void onRemoveItem()}
         />
       ) : null}
-
-      <Toasts toasts={toasts} onDismiss={dismiss} />
     </section>
   );
 }
