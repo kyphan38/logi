@@ -93,14 +93,14 @@ làm song song rất dễ nhầm UID.
 Đây là điểm dễ sập nhất, ghi rõ ở đây một lần cho cả 4 plan.
 
 Project mới = **user pool mới**. Cùng một tài khoản Google
-`kyphan.work@gmail.com` khi đăng nhập vào project mới sẽ nhận **một UID khác**.
+`<owner email>` khi đăng nhập vào project mới sẽ nhận **một UID khác**.
 
 Hiện trạng đã kiểm tra (2026-09-02, project `kyphan38-apps`):
 
 ```
 Auth users: 2
-  yjzds6g7Y6VjmwtgW4QTnUqaX0F2  kyphan.work@gmail.com    google.com
-  Y9bl48K3MnXsGfAP5J6mVSXwISt2  tienky30082002@gmail.com google.com
+  yjzds6g7Y6VjmwtgW4QTnUqaX0F2  <owner email>    google.com
+  Y9bl48K3MnXsGfAP5J6mVSXwISt2  <owner email> google.com
 
 Dữ liệu của CẢ BA app đều nằm dưới đúng một UID: yjzds6g7Y6VjmwtgW4QTnUqaX0F2
   logi-db  users/yjzds.../  -> activities, meta, weekTargets   (21 doc)
