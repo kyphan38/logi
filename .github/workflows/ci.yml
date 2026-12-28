@@ -24,7 +24,7 @@ jobs:
   # Merges the PR when every test and the Vercel build passed; always leaves a report on it.
   merge:
     needs: check
-    if: ${{ always() && github.event_name == 'pull_request' }}
+    if: ${{ !cancelled() && github.event_name == 'pull_request' }}
     permissions:
       contents: write
       pull-requests: write
