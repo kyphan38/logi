@@ -1,4 +1,5 @@
-# Monthly library updates: one grouped pull request for minor and patch versions.
+# Monthly library updates: one grouped pull request for minor and patch versions, one for security fixes.
+# CI tests each one and merges it when everything passes (merge job in ci.yml).
 # Major versions are left out on purpose: the owner picks them from the upkeep deps report.
 version: 2
 updates:
@@ -9,8 +10,15 @@ updates:
     schedule:
       interval: monthly
     open-pull-requests-limit: 3
+    # A week's wait: hijacked releases are usually found within days. Security fixes do not wait.
+    cooldown:
+      default-days: 7
     groups:
+      security:
+        applies-to: security-updates
+        patterns: ["*"]
       minor-and-patch:
+        applies-to: version-updates
         update-types: [minor, patch]
     ignore:
       - dependency-name: "*"
