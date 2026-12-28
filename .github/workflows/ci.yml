@@ -15,7 +15,21 @@ permissions:
 
 jobs:
   check:
-    uses: kyphan38/_shared/.github/workflows/next-app.yml@main
+    uses: kyphan38/_shared/.github/workflows/next-app.yml@auto-merge
     with:
       app-dir: "."
       functions: true
+      shared-ref: auto-merge
+
+  # Merges the PR when every test and the Vercel build passed; always leaves a report on it.
+  merge:
+    needs: check
+    if: ${{ always() && github.event_name == 'pull_request' }}
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: read
+      statuses: read
+    uses: kyphan38/_shared/.github/workflows/merge-gate.yml@auto-merge
+    with:
+      shared-ref: auto-merge
