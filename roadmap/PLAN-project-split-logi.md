@@ -154,7 +154,7 @@ Chỉ 21 doc, một UID. Nhưng UID **sẽ đổi**, nên phải lấy UID mới
 npm run dev
 ```
 
-Đăng nhập bằng `kyphan.work@gmail.com`. Vì allowlist theo email nên vào được ngay.
+Đăng nhập bằng `<owner email>`. Vì allowlist theo email nên vào được ngay.
 App sẽ trống trơn - đúng, chưa copy dữ liệu.
 
 Lấy UID mới: Console → Authentication → Users → cột User UID.
