@@ -9,8 +9,8 @@ Many time trackers are slow and full of forms. `logi` lets you start a timer in 
 
 | | |
 |---|---|
-| ![Day timeline comparing plan and done](docs/screenshots/history-day.png) **Day plan vs. done** | ![Weekly totals and category goals](docs/screenshots/week.png) **Week totals & goals** |
-| ![Full-year daily activity grid](docs/screenshots/year.png) **Year heatmap & totals** | ![Weekly 89-hour target settings](docs/screenshots/targets.png) **89h weekly goals** |
+| ![Three entries read from one spoken sentence](docs/screenshots/voice.png) **Say it once, log it all** | ![Day timeline comparing plan and done](docs/screenshots/history-day.png) **Day plan vs. done** |
+| ![Weekly totals and category goals](docs/screenshots/week.png) **Week totals & goals** | ![Full-year daily activity grid](docs/screenshots/year.png) **Year heatmap & totals** |
 
 ## How It Works
 
